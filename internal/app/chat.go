@@ -424,6 +424,7 @@ func chatConfig(cfg config.Config, models Models) chat.Config {
 		ChatModel:     models.ChatModel,
 		MaxIterations: cfg.MaxIterations,
 		TopK:          cfg.TopK,
+		Neighbours:    cfg.ContextChunks,
 		Thinking:      cfg.ResearchThinking,
 	}
 }

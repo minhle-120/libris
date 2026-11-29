@@ -32,6 +32,7 @@ export type Settings = {
 	embedModel: string;
 	embedDimensions: string;
 	finalTopK: number;
+	contextChunks: number;
 	maxIterations: number;
 	researchThinking: boolean;
 	historyMessages: number;
@@ -153,12 +154,21 @@ export const settingGroups: SettingGroup[] = [
 		"fields": [
 			{
 				"key": "finalTopK",
-				"label": "Chunks per search",
-				"help": "How many chunks one search returns.",
+				"label": "Matching chunks per search",
+				"help": "How many chunks the search keeps for matching. Each brings the chunks beside it along, so a search shows more than this.",
 				"kind": "number",
 				"unit": "chunks",
 				"min": 1,
 				"max": 50
+			},
+			{
+				"key": "contextChunks",
+				"label": "Neighbouring chunks each side",
+				"help": "How many chunks every match brings with it, on each side. 1 is the chunk before and the chunk after; 0 shows only what matched.",
+				"kind": "number",
+				"unit": "chunks",
+				"min": 0,
+				"max": 5
 			},
 			{
 				"key": "maxIterations",
@@ -294,7 +304,8 @@ export function defaultSettings(): Settings {
 		chatModel: "",
 		embedModel: "",
 		embedDimensions: "",
-		finalTopK: 10,
+		finalTopK: 5,
+		contextChunks: 1,
 		maxIterations: 5,
 		researchThinking: false,
 		historyMessages: 8,

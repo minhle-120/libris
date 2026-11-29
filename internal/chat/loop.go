@@ -27,7 +27,8 @@ type Streamer interface {
 type Config struct {
 	ChatModel     string
 	MaxIterations int
-	TopK          int // what one search returns, and what the answer turn is shown
+	TopK          int // how many chunks one search starts from
+	Neighbours    int // how many chunks each of those brings with it, on each side
 
 	// Thinking decides whether the model is allowed to deliberate before it names a
 	// search. Off is the default because the loop throws that writing away the moment the
@@ -45,7 +46,7 @@ func (c Config) templateKwargs() *llm.ChatTemplateKwargs {
 
 // Options is the retrieval depth this turn searches at.
 func (c Config) retrieval() retrieve.Options {
-	return retrieve.Options{TopK: c.TopK}
+	return retrieve.Options{TopK: c.TopK, Neighbours: c.Neighbours}
 }
 
 // Status is how a turn ended. The four are not variations of one outcome: they say
@@ -150,9 +151,10 @@ func (r *Research) Registry() *retrieve.Registry { return r.registry }
 // The transcript is append-only across iterations, which is what gives the model
 // cross-iteration memory: by iteration three it can see that a refined query hit the
 // same page it already has, and drill somewhere else instead. That costs context,
-// roughly maxIterations × (turn + topK × chunk tokens), and the two cheapest
-// levers when the window is tight are topK then maxIterations — not truncating
-// older tool results, which removes exactly the memory being paid for.
+// roughly maxIterations × (turn + topK × (1 + 2 × neighbours) × chunk tokens), and the
+// cheapest levers when the window is tight are neighbours, then topK, then
+// maxIterations — not truncating older tool results, which removes exactly the memory
+// being paid for.
 func (r *Research) Ask(ctx context.Context, notebookID, question, history string) (*Result, error) {
 	if r.serr != nil {
 		return nil, fmt.Errorf("chat: tool schemas: %w", r.serr)

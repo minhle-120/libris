@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -22,12 +23,23 @@ type fakeCorpus struct {
 	gotLimit int
 	calls    int
 	err      error
+
+	// neighbours is what a positional read of the chunks beside the hits finds. Nil is the
+	// empty library next door: the seeds arrive alone, which is what a search with no
+	// radius asks for anyway.
+	neighbours []domain.Hit
+	gotRefs    []domain.SegmentRef
 }
 
 func (f *fakeCorpus) SearchSegments(_ context.Context, _ string, vec []float32, model string, limit int) ([]domain.Hit, error) {
 	f.calls++
 	f.gotVec, f.gotModel, f.gotLimit = vec, model, limit
 	return f.hits, f.err
+}
+
+func (f *fakeCorpus) SegmentsAt(_ context.Context, _ string, refs []domain.SegmentRef) ([]domain.Hit, error) {
+	f.gotRefs = refs
+	return f.neighbours, f.err
 }
 
 type fakeEmbed struct {
@@ -226,9 +238,9 @@ func TestSearchEmbedsTheQueryItWasGiven(t *testing.T) {
 
 // ── ids and ordering ─────────────────────────────────────────────
 
-// Registration order is relevance; display order is the document. The model reads a
-// passage and cites the numbers the search earned.
-func TestSearchIdsFollowRelevanceAndResultsFollowDocuments(t *testing.T) {
+// Ids and reading order are the same order: the document. What the ranking thought of
+// a chunk decides whether it appears at all, and where it sits decides its number.
+func TestSearchIdsAndResultsBothFollowTheDocument(t *testing.T) {
 	// Vector order puts page 5 of doc2 first, then two chunks of doc1 out of order.
 	corpus := &fakeCorpus{hits: []domain.Hit{
 		textHit("doc2", 0, "second document"),
@@ -243,18 +255,18 @@ func TestSearchIdsFollowRelevanceAndResultsFollowDocuments(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// The ids are minted in relevance order…
+	// The best match is the last number, not the first — the trade this makes, written
+	// down so nobody reads the ordering as a bug later.
 	if corpus.hits[0].Segment.ID == "doc1:0000" {
 		t.Fatal("fixture is not in relevance order")
 	}
-	// …and the result is presented in document order: doc1:0000 ([[Chunk 3]]),
-	// doc1:0005 ([[Chunk 2]]), doc2:0000 ([[Chunk 1]]).
+	// doc1:0000 is [[Chunk 1]], doc1:0005 is [[Chunk 2]], doc2:0000 is [[Chunk 3]].
 	wantSegs := []string{"doc1:0000", "doc1:0005", "doc2:0000"}
 	if got := segIDs(got); strings.Join(got, ",") != strings.Join(wantSegs, ",") {
 		t.Errorf("presented %v, want %v", got, wantSegs)
 	}
-	if got[0].Index != 3 || got[1].Index != 2 || got[2].Index != 1 {
-		t.Errorf("ids %v, want [3 2 1]: ids from relevance, order from the document", ids(got))
+	if got[0].Index != 1 || got[1].Index != 2 || got[2].Index != 3 {
+		t.Errorf("ids %v, want [1 2 3]: the numbers ascend in the order they are read", ids(got))
 	}
 	// The registry resolves each number back to the chunk it was minted for.
 	for _, e := range got {
@@ -328,6 +340,182 @@ func TestSearchShowsOnlyTheBudget(t *testing.T) {
 	}
 	if got[2].Segment.Ordinal != 2 {
 		t.Errorf("kept %v, want the three most relevant", segIDs(got))
+	}
+}
+
+// ── context by position ──────────────────────────────────────────
+
+// A seed in the middle of a document arrives as a passage: the chunk before it, itself,
+// the chunk after. TopK is not the number of chunks a search returns, and this is where
+// that becomes visible — a budget of one returns three, because the two neighbours were
+// never competing for the budget. They are not ranked, so they cannot lose to each other.
+func TestSearchBringsTheChunksBesideEachHit(t *testing.T) {
+	seed := textHit("doc", 5, "the answer")
+	seed.Score = 0.9
+	corpus := &fakeCorpus{
+		hits: []domain.Hit{seed},
+		neighbours: []domain.Hit{
+			textHit("doc", 4, "the sentence before"),
+			textHit("doc", 6, "the sentence after"),
+		},
+	}
+	reg := NewRegistry()
+
+	got, err := newRetriever(corpus, &fakeEmbed{}, nil).Search(
+		context.Background(), reg, "nb", "kw", Options{TopK: 1, Neighbours: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if want := []string{"doc:0004", "doc:0005", "doc:0006"}; !slices.Equal(segIDs(got), want) {
+		t.Fatalf("showed %v, want the seed between its neighbours", segIDs(got))
+	}
+	if want := []int{1, 2, 3}; !slices.Equal(ids(got), want) {
+		t.Errorf("ids %v, want %v: a run reads in one direction", ids(got), want)
+	}
+	// Asked for by position, once each, and not for the seed itself.
+	want := []domain.SegmentRef{{DocID: "doc", Ordinal: 4}, {DocID: "doc", Ordinal: 6}}
+	if !slices.Equal(corpus.gotRefs, want) {
+		t.Errorf("asked for %v, want %v", corpus.gotRefs, want)
+	}
+	// A neighbour has no score of its own — nothing about it was compared to the query —
+	// so it carries the one that got it here rather than a zero that would rank it below
+	// every real hit wherever the two were listed together.
+	for _, e := range got {
+		if e.Score != 0.9 {
+			t.Errorf("%s scored %v, want the seed's 0.9", e.Segment.ID, e.Score)
+		}
+	}
+}
+
+// The interior of a run of adjacent seeds is reached from both sides and paid for once.
+// Five seeds in one unbroken line is seven chunks, not fifteen — which is the difference
+// between counting neighbours per seed and pretending they do not overlap.
+func TestAdjacentSeedsShareTheirInterior(t *testing.T) {
+	var hits []domain.Hit
+	for i := 10; i < 15; i++ {
+		hits = append(hits, textHit("doc", i, "seed "+pad(i)))
+	}
+	corpus := &fakeCorpus{
+		hits:       hits,
+		neighbours: []domain.Hit{textHit("doc", 9, "above the run"), textHit("doc", 15, "below the run")},
+	}
+
+	got, err := newRetriever(corpus, &fakeEmbed{}, nil).Search(
+		context.Background(), NewRegistry(), "nb", "kw", Options{TopK: 5, Neighbours: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(got) != 7 {
+		t.Fatalf("showed %d chunks (%v), want 7: five seeds plus the two ends of the run",
+			len(got), segIDs(got))
+	}
+	if len(corpus.gotRefs) != 2 {
+		t.Errorf("asked for %v, want the two ends only: no seed is fetched as a neighbour", corpus.gotRefs)
+	}
+}
+
+// A seed at the top of its document has no chunk before it. The answer is the shorter
+// run, and a request for ordinal -1 is not sent to find that out.
+func TestSearchStopsAtTheEdgeOfADocument(t *testing.T) {
+	corpus := &fakeCorpus{
+		hits:       []domain.Hit{textHit("doc", 0, "the opening"), textHit("doc", 20, "midway")},
+		neighbours: []domain.Hit{textHit("doc", 1, "second"), textHit("doc", 19, "before"), textHit("doc", 21, "after")},
+	}
+
+	got, err := newRetriever(corpus, &fakeEmbed{}, nil).Search(
+		context.Background(), NewRegistry(), "nb", "kw", Options{TopK: 2, Neighbours: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, r := range corpus.gotRefs {
+		if r.Ordinal < 0 {
+			t.Fatalf("asked for %v: no document has a chunk before its first", corpus.gotRefs)
+		}
+	}
+	if want := []string{"doc:0000", "doc:0001", "doc:0019", "doc:0020", "doc:0021"}; !slices.Equal(segIDs(got), want) {
+		t.Errorf("showed %v, want the first chunk's run to hold two and the middle's three", segIDs(got))
+	}
+}
+
+// A neighbour this turn already showed is not shown again — the same rule the scan's
+// dedupe obeys, applied to chunks that arrived by position instead of by rank. It keeps
+// the number it was first given, so a citation written from an earlier search still
+// means the same passage.
+func TestSearchDoesNotRepeatAKnownNeighbour(t *testing.T) {
+	known := textHit("doc", 4, "shown by the first search")
+	seed := textHit("doc", 5, "found by the second")
+
+	reg := NewRegistry()
+	first, err := newRetriever(&fakeCorpus{hits: []domain.Hit{known}}, &fakeEmbed{}, nil).Search(
+		context.Background(), reg, "nb", "a", Options{TopK: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	corpus := &fakeCorpus{hits: []domain.Hit{seed}, neighbours: []domain.Hit{known, textHit("doc", 6, "new")}}
+	second, err := newRetriever(corpus, &fakeEmbed{}, nil).Search(
+		context.Background(), reg, "nb", "b", Options{TopK: 1, Neighbours: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The seed and the new neighbour; the one this turn already showed is absent.
+	if want := []string{"doc:0005", "doc:0006"}; !slices.Equal(segIDs(second), want) {
+		t.Fatalf("second search showed %v, want %v", segIDs(second), want)
+	}
+	back, ok := reg.Resolve(first[0].Index)
+	if !ok || back.Segment.ID != "doc:0004" {
+		t.Errorf("[[Chunk %d]] no longer resolves to the chunk shown first", first[0].Index)
+	}
+}
+
+// Two seeds can reach the same neighbour from either side. The better seed's score is
+// the one it carries, so the number beside a neighbour means the strongest claim anyone
+// had on it.
+func TestASharedNeighbourInheritsTheBetterScore(t *testing.T) {
+	weak := textHit("doc", 5, "weaker hit")
+	weak.Score = 0.4
+	strong := textHit("doc", 7, "stronger hit")
+	strong.Score = 0.8
+	corpus := &fakeCorpus{
+		hits:       []domain.Hit{weak, strong},
+		neighbours: []domain.Hit{textHit("doc", 6, "between them")},
+	}
+
+	got, err := newRetriever(corpus, &fakeEmbed{}, nil).Search(
+		context.Background(), NewRegistry(), "nb", "kw", Options{TopK: 2, Neighbours: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 3 {
+		t.Fatalf("showed %v, want the two seeds and the chunk between them", segIDs(got))
+	}
+	if got[1].Segment.ID != "doc:0006" || got[1].Score != 0.8 {
+		t.Errorf("%s scored %v, want the 0.8 of the seed that reached it from closer", got[1].Segment.ID, got[1].Score)
+	}
+}
+
+// No radius named is no neighbours read: the store is not asked for a single position,
+// rather than asked and refused.
+func TestSearchWithNoRadiusAsksForNothingBeside(t *testing.T) {
+	corpus := &fakeCorpus{
+		hits:       []domain.Hit{textHit("doc", 5, "the answer")},
+		neighbours: []domain.Hit{textHit("doc", 4, "there, but not asked for")},
+	}
+
+	got, err := newRetriever(corpus, &fakeEmbed{}, nil).Search(
+		context.Background(), NewRegistry(), "nb", "kw", Options{TopK: 1, Neighbours: 0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if corpus.gotRefs != nil {
+		t.Errorf("asked for %v, want no positional read at all", corpus.gotRefs)
+	}
+	if len(got) != 1 {
+		t.Errorf("showed %v, want the seed alone", segIDs(got))
 	}
 }
 

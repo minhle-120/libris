@@ -25,6 +25,12 @@ type stubCorpus struct {
 	calls    int
 	gotLimit int
 	err      error
+
+	// neighbours answers the positional read a search makes for the chunks beside what
+	// it found. Nil means the seeds have nothing beside them, which is what most of
+	// these turns are about — and a turn that sets no radius never asks.
+	neighbours []domain.Hit
+	gotRefs    []domain.SegmentRef
 }
 
 func (s *stubCorpus) SearchSegments(_ context.Context, notebookID string, _ []float32, _ string, limit int) ([]domain.Hit, error) {
@@ -47,6 +53,17 @@ func (s *stubCorpus) SearchSegments(_ context.Context, notebookID string, _ []fl
 }
 
 type stubEmbed struct{ calls int }
+
+func (s *stubCorpus) SegmentsAt(_ context.Context, notebookID string, refs []domain.SegmentRef) ([]domain.Hit, error) {
+	s.gotRefs = refs
+	if s.err != nil {
+		return nil, s.err
+	}
+	if notebookID != "nb1" {
+		return nil, errors.New("read escaped the notebook: " + notebookID)
+	}
+	return s.neighbours, nil
+}
 
 func (s *stubEmbed) EmbedQuery(_ context.Context, prefix, _ string) ([]float32, error) {
 	s.calls++
@@ -283,17 +300,20 @@ func TestSearchResultIsLabelledChunksPlusTheEvaluationNote(t *testing.T) {
 	}
 
 	body := spoken(reply)
-	// Registration is by relevance; the ids are what the model cites.
+	// Labels and reading order are one order now: the document's. So the chunk the
+	// ranking liked most — the raster, first out of the scan — is the highest number
+	// here rather than the lowest, and [[Chunk 2]] really does follow [[Chunk 1]].
 	if !strings.Contains(body, "[[Chunk 1]]") || !strings.Contains(body, "[[Chunk 3]]") {
 		t.Fatalf("labels missing from:\n%s", body)
 	}
-	// Display is by document, so the model reads a passage rather than a shuffle:
-	// chunk 3 (p:0000) before chunk 2 (p:0005) before chunk 1 (the raster).
-	iFirst := strings.Index(body, "[[Chunk 3]]")
+	iFirst := strings.Index(body, "[[Chunk 1]]")
 	iSecond := strings.Index(body, "[[Chunk 2]]")
-	iRaster := strings.Index(body, "[[Chunk 1]]")
+	iRaster := strings.Index(body, "[[Chunk 3]]")
 	if !(iFirst >= 0 && iFirst < iSecond && iSecond < iRaster) {
 		t.Errorf("not in document order:\n%s", body)
+	}
+	if !strings.Contains(body, "[[Chunk 3]] p.pdf page 4 — image") {
+		t.Errorf("the best match should be the last label, not the first:\n%s", body)
 	}
 	// The note is the loop's engine — nothing else in the code asks for a second
 	// search — and it has to quote the live question to do it.
@@ -308,6 +328,58 @@ func TestSearchResultIsLabelledChunksPlusTheEvaluationNote(t *testing.T) {
 	}
 	if corpus.gotLimit < 5 {
 		t.Errorf("recalled %d, want at least the budget of 5 this tool set was built with", corpus.gotLimit)
+	}
+}
+
+// The radius reaches the tool the model calls, not only the store behind it: what the
+// researcher reads is what matched plus what sits beside it, in one numbered passage,
+// and every chunk in that passage is citable — which is the whole reason to show them.
+func TestSearchShowsTheChunksBesideWhatItFound(t *testing.T) {
+	reg := retrieve.NewRegistry()
+	corpus := &stubCorpus{
+		hits: []domain.Hit{textChunk("p:0005", "p", 5, "The coast retreats 3mm a year.")},
+		neighbours: []domain.Hit{
+			textChunk("p:0004", "p", 4, "Measured at Holderness since 1990."),
+			textChunk("p:0006", "p", 6, "The clay tills slump when they saturate."),
+		},
+	}
+	tr := toolsFor(t, corpus, reg, retrieve.Options{TopK: 1, Neighbours: 1})
+
+	reply, err := tr.Execute(context.Background(), Call{
+		ID:        "call_9",
+		Name:      ToolSearch,
+		Arguments: `{"query":"how fast is the coast retreating"}`,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	body := spoken(reply)
+	// One passage, reading in one direction: the neighbour above, the match, the
+	// neighbour below — and the numbers rising the same way the text does.
+	iAbove := strings.Index(body, "Measured at Holderness")
+	iMatch := strings.Index(body, "The coast retreats")
+	iBelow := strings.Index(body, "The clay tills slump")
+	if !(iAbove >= 0 && iAbove < iMatch && iMatch < iBelow) {
+		t.Errorf("not one passage in document order:\n%s", body)
+	}
+	if len(corpus.gotRefs) != 2 {
+		t.Errorf("asked for %v beside the match, want the two positions", corpus.gotRefs)
+	}
+	// Shown means citable: a number the model can write has to resolve in the registry
+	// the answer is built from, or the citation would open nothing.
+	if reg.Len() != 3 {
+		t.Fatalf("registry holds %d chunks, want the 3 that were shown", reg.Len())
+	}
+	for i := range 3 {
+		if _, ok := reg.Resolve(i + 1); !ok {
+			t.Errorf("[[Chunk %d]] was shown but does not resolve", i+1)
+		}
+	}
+	// And the model is told what the numbering means, because a low number is no longer
+	// a better match — left unsaid, it reads [[Chunk 1]] as the strongest hit.
+	if !strings.Contains(body, "consecutive numbers are one passage") {
+		t.Errorf("the note never says the numbers follow the document:\n%s", body)
 	}
 }
 

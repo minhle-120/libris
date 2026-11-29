@@ -2,6 +2,8 @@ package sqlite
 
 import (
 	"context"
+	"fmt"
+	"slices"
 	"testing"
 
 	"libris/internal/domain"
@@ -207,6 +209,107 @@ func TestSearchSegmentsRefusesBadArguments(t *testing.T) {
 	// is refused rather than answered with a corpus of zeros.
 	if _, err := db.SearchSegments(ctx, nb, []float32{0, 0, 0}, "m+tp1", 10); err == nil {
 		t.Error("a zero-length query vector was accepted")
+	}
+}
+
+// textRange builds count consecutive text chunks of one document, carrying no
+// embeddings at all. That absence is the point: a neighbour is fetched by position, so
+// a row with no vector has to come back anyway — or a search sitting next to a chunk
+// the re-embed pass has not reached would silently lose it.
+//
+// It builds rather than writes because PutSegments replaces a source's whole set: the
+// caller passes the document's rows together. Its ids are spaced away from pdfSegments'
+// — which number a source's rows across both its documents, where ingest numbers each
+// document — so the two sets cannot collide on the primary key.
+func textRange(sourceID, docID string, from, count int) []domain.Segment {
+	out := make([]domain.Segment, 0, count)
+	for i := range count {
+		out = append(out, domain.Segment{
+			ID: fmt.Sprintf("%s:t%04d", docID, from+i), SourceID: sourceID, DocID: docID,
+			Kind: domain.KindText, Ordinal: from + i, Text: fmt.Sprintf("body %d", from+i),
+		})
+	}
+	return out
+}
+
+func TestSegmentsAtReadsNeighbours(t *testing.T) {
+	ctx := context.Background()
+	db, nb := seed(t, "m+tp1")
+	if err := db.PutSegments(ctx, "sha1", append(pdfSegments("sha1"), textRange("sha1", "sha1", 1, 2)...)); err != nil {
+		t.Fatal(err)
+	}
+
+	hits, err := db.SegmentsAt(ctx, nb, []domain.SegmentRef{
+		{DocID: "sha1", Ordinal: 2},
+		{DocID: "sha1", Ordinal: 1},
+		{DocID: "sha1", Ordinal: 9},  // past the end of the document
+		{DocID: "sha1", Ordinal: -1}, // before the start of it
+		{DocID: "sha1#pages", Ordinal: 0},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Reading order, not the order asked for, and the two documents of one PDF stay
+	// in their own runs.
+	want := []string{"sha1:t0001", "sha1:t0002", "sha1:0001"}
+	if got := hitIDs(hits); !slices.Equal(got, want) {
+		t.Fatalf("ids = %v, want %v", got, want)
+	}
+
+	for _, h := range hits {
+		if h.SourceName != "sha1.pdf" {
+			t.Errorf("%s has source name %q, want the source's display name", h.Segment.ID, h.SourceName)
+		}
+		if h.Score != 0 {
+			t.Errorf("%s scored %v; position is not similarity, so nothing is claimed", h.Segment.ID, h.Score)
+		}
+	}
+
+	// The media row keeps the asset the citation opens, and the text rows keep their
+	// text — the reason for the fetch.
+	if hits[2].Segment.Asset == nil || hits[2].Segment.Asset.Path == "" {
+		t.Error("the page raster came back without its asset")
+	}
+	if hits[0].Segment.Text != "body 1" {
+		t.Errorf("text = %q, want the chunk's own text", hits[0].Segment.Text)
+	}
+
+	// No refs is not a query.
+	if got, err := db.SegmentsAt(ctx, nb, nil); err != nil || len(got) != 0 {
+		t.Errorf("empty refs = %v, %v; want nothing and no error", hitIDs(got), err)
+	}
+}
+
+// What this pins is that SegmentsAt is not a side door around the two rules the scan
+// applies: only this notebook's sources, and only finished ones.
+func TestSegmentsAtScopesLikeSearch(t *testing.T) {
+	ctx := context.Background()
+	db, nb := seed(t, "m+tp1")
+	if err := db.PutSegments(ctx, "sha1", append(pdfSegments("sha1"), textRange("sha1", "sha1", 1, 1)...)); err != nil {
+		t.Fatal(err)
+	}
+
+	other := notebook(t, db, "B")
+	refs := []domain.SegmentRef{{DocID: "sha1", Ordinal: 1}}
+
+	got, err := db.SegmentsAt(ctx, other, refs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 0 {
+		t.Errorf("a notebook that holds neither source read %v", hitIDs(got))
+	}
+
+	// A source that never finished ingesting is not citable, and a positional read
+	// must not be the path that makes it citable anyway.
+	db.SetSourceStatus(ctx, "sha1", domain.StatusProcessing, "", nil)
+	got, err = db.SegmentsAt(ctx, nb, refs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 0 {
+		t.Errorf("a half-ingested source read %v", hitIDs(got))
 	}
 }
 

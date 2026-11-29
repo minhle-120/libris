@@ -168,6 +168,89 @@ func (db *DB) SearchSegments(ctx context.Context, notebookID string, vector []fl
 	return hits, nil
 }
 
+// segmentAtSelect is SegmentsAt's join: a whole row in the shape a Hit wants.
+//
+// It is segmentSearchSelect's join with the vector dropped and the text put back. Both
+// halves of that trade are the caller's reason for existing: a chunk fetched by
+// position has nothing to score it, so a vector would be 12 KB of dead weight per row;
+// and the text is the whole reason anyone asked for the row.
+const segmentAtSelect = `
+	SELECT g.id, g.source_id, g.doc_id, g.kind, g.ordinal, g.text,
+	       g.page, g.page_end, g.char_start, g.char_end, g.t0, g.t1,
+	       a.id, a.path, a.mime, a.bytes, s.name
+	  FROM segments g
+	  JOIN sources s          ON s.id = g.source_id
+	  JOIN notebook_sources m ON m.source_id = s.id
+	  LEFT JOIN assets a      ON a.id = g.asset_id`
+
+// SegmentsAt returns the chunks at these positions in this notebook, in reading order.
+//
+// Score comes back zero and it is not an oversight. Position is not similarity: a
+// neighbour has no vector compared against the query, and a zero scored list would
+// sort below the real hits wherever it was merged. Whatever asked for the neighbour
+// has a number of its own to hand it — see retrieve, which gives a neighbour its
+// seed's score rather than inventing one here.
+//
+// Notebook membership and `status = 'ready'` are the search's filter and deliberately
+// the same one. A side door that skipped them would make a chunk from somebody else's
+// notebook, or from a source still half-ingested, citable — which is the one property
+// the scan's filter exists to protect.
+//
+// A ref matching nothing is not an error and is not reported. Asking for the chunk
+// before the first chunk is how a search at the top of a document behaves, and the
+// answer to that is the shorter result, not a failure. The (doc_id, ordinal) index
+// from 0001_init.sql is what makes each ref a seek rather than a scan.
+func (db *DB) SegmentsAt(ctx context.Context, notebookID string, refs []domain.SegmentRef) ([]domain.Hit, error) {
+	if len(refs) == 0 {
+		return nil, nil
+	}
+
+	args := make([]any, 0, 1+2*len(refs))
+	args = append(args, notebookID)
+	for _, r := range refs {
+		args = append(args, r.DocID, r.Ordinal)
+	}
+	pairs := strings.TrimSuffix(strings.Repeat("(?,?),", len(refs)), ",")
+
+	rows, err := db.sql.QueryContext(ctx, segmentAtSelect+
+		` WHERE m.notebook_id = ? AND s.status = 'ready'
+		  AND (g.doc_id, g.ordinal) IN (`+pairs+`)
+		  ORDER BY g.doc_id, g.ordinal`, args...)
+	if err != nil {
+		return nil, fmt.Errorf("store: segments at position: %w", err)
+	}
+	defer rows.Close()
+
+	var out []domain.Hit
+	for rows.Next() {
+		var (
+			h       domain.Hit
+			kind    string
+			assetID sql.NullString
+			path    sql.NullString
+			mime    sql.NullString
+			size    sql.NullInt64
+		)
+		if err := rows.Scan(&h.Segment.ID, &h.Segment.SourceID, &h.Segment.DocID, &kind, &h.Segment.Ordinal, &h.Segment.Text,
+			&h.Segment.Span.Page, &h.Segment.Span.PageEnd, &h.Segment.Span.CharStart, &h.Segment.Span.CharEnd,
+			&h.Segment.Span.T0, &h.Segment.Span.T1,
+			&assetID, &path, &mime, &size, &h.SourceName); err != nil {
+			return nil, fmt.Errorf("store: segments at position: %w", err)
+		}
+		h.Segment.Kind = domain.Kind(kind)
+		if assetID.Valid {
+			h.Segment.Asset = &domain.Asset{
+				ID:    assetID.String,
+				Path:  path.String,
+				MIME:  mime.String,
+				Bytes: size.Int64,
+			}
+		}
+		out = append(out, h)
+	}
+	return out, rows.Err()
+}
+
 // searchShards is how many goroutines one scan may split across, and therefore
 // how many SQLite connections the pool must hold.
 //

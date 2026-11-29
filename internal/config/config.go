@@ -141,15 +141,19 @@ type Config struct {
 	EmbedDim   string `key:"embedDimensions" group:"models" label:"Embedding dimensions" help:"Detected at startup. Cannot be set here." readonly:"true"`
 
 	// ── retrieval ────────────────────────────────────────────────
-	// One budget, counted across every kind of chunk: a search's text, a PDF's page
-	// rasters and a picture all come out of the same number, and the answer turn is
-	// shown the same number of chunks. Two depths sat next to each other here and read
-	// as two knobs for one thing; the deeper one is derived instead — see
-	// retrieve.recallPool, which says why it cannot simply equal this.
+	// Two numbers, because one search now returns two kinds of chunk: what the ranking
+	// earned, and what sits next to it. Every kind of chunk counts the same in both — a
+	// PDF's page raster costs the same budget as a passage of text — and whatever a
+	// search returns is what the researcher may go on to cite.
+	//
+	// The depth the vector scan is asked for stays derived from the first of them rather
+	// than becoming a third setting — see retrieve.recallPool, which says why it cannot
+	// simply equal it.
 	//
 	// The key stayed "finalTopK" when the second k went away: a saved settings file
 	// holds that name, and renaming it would reset whatever was saved.
-	TopK          int `key:"finalTopK" group:"retrieval" label:"Chunks per search" help:"How many chunks one search returns." min:"1" max:"50" unit:"chunks"`
+	TopK          int `key:"finalTopK" group:"retrieval" label:"Matching chunks per search" help:"How many chunks the search keeps for matching. Each brings the chunks beside it along, so a search shows more than this." min:"1" max:"50" unit:"chunks"`
+	ContextChunks int `key:"contextChunks" group:"retrieval" label:"Neighbouring chunks each side" help:"How many chunks every match brings with it, on each side. 1 is the chunk before and the chunk after; 0 shows only what matched." min:"0" max:"5" unit:"chunks"`
 	MaxIterations int `key:"maxIterations" group:"retrieval" label:"Max iterations" help:"How many search rounds the researcher may make. Each one costs time." min:"1" max:"10"`
 
 	// The research turn's only output is a tool call, so what a model wrote to itself
@@ -213,7 +217,8 @@ func Default() Config {
 		EmbedModel: "",
 		EmbedDim:   "",
 
-		TopK:          10,
+		TopK:          5,
+		ContextChunks: 1,
 		MaxIterations: 5,
 		// Off, and worth writing down rather than inheriting from the zero value: the
 		// thinking a research turn does is the one thinking nobody sees.

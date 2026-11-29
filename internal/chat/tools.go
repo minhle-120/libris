@@ -291,6 +291,9 @@ func (t *Tools) search(ctx context.Context, rawArgs string) (body []llm.ContentP
 // evaluationNote is appended to every non-empty search result.
 func evaluationNote(question string) string {
 	return "**Assistant Evaluation Note**: Review the knowledge retrieved above. " +
+		"Each result is shown with the chunks beside it in its document, and the numbers follow " +
+		"that order — so a low number is not a better match, and consecutive numbers are one " +
+		"passage rather than several. " +
 		"1. Is this sufficient to answer the user query (\"" + question + "\") fully? " +
 		"If yes, call `" + ToolFinalize + "` with the indices of the chunks you used. " +
 		"2. Do you need more specific details, numbers, or dates that might be in other parts of the library? " +
