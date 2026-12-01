@@ -820,9 +820,9 @@ var ErrEngineMode = errors.New("app: libris is set to talk to servers you run yo
 
 // ErrEngineRunning is a start asked for while libris's own server is already up — which the
 // autostart on boot makes an everyday event rather than a race. It is deliberately not ErrBusy:
-// that sentence is about the ingest queue, and answering "ingest queue is full" to a person who
-// pressed Start on a server they can see is running tells them to wait for something that was
-// never running.
+// that sentinel is the answer that invites a retry, and nothing is going to free up here. The
+// server is up, the person can see it, and the move is to stop it — a state to change, not a
+// moment to wait for.
 var ErrEngineRunning = errors.New("app: the model server is already running")
 
 // ErrEngineStart is a start that got as far as llama.cpp and was refused: somebody else holds

@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -1242,7 +1243,10 @@ func TestNotebookNameIsRequired(t *testing.T) {
 
 // ── queue and lifetime ───────────────────────────────────────────
 
-func TestIngestQueueIsBounded(t *testing.T) {
+// The queue holds every upload that is waiting, so a flood is accepted rather than
+// answered with 429. What that promise has to keep is the draining: everything accepted
+// still runs, one at a time, in the order it arrived.
+func TestIngestQueueHoldsEveryUpload(t *testing.T) {
 	release := make(chan struct{})
 	block := &gateProcessor{gate: release}
 	svc, db, _ := testService(t, block)
@@ -1253,23 +1257,22 @@ func TestIngestQueueIsBounded(t *testing.T) {
 
 	nb, _ := svc.CreateNotebook(context.Background(), "flood")
 
-	// One upload occupies the worker, the rest fill the queue.
-	ids := make([]string, 0, queueDepth+2)
-	var busy error
-	for i := 0; i < queueDepth+2; i++ {
+	// Far more uploads than the queue used to admit. One occupies the worker, and every
+	// other one waits instead of being refused.
+	const uploads = 200
+	ids := make([]string, 0, uploads)
+	for i := 0; i < uploads; i++ {
 		// Distinct bytes each time, or dedupe would skip the queue entirely.
-		src, err := svc.AddUpload(context.Background(), nb.ID, strings.NewReader(string(rune('A'+i))), "f"+string(rune('a'+i))+".txt")
+		src, err := svc.AddUpload(context.Background(), nb.ID,
+			strings.NewReader(fmt.Sprintf("source %d", i)),
+			fmt.Sprintf("f%03d.txt", i))
 		if err != nil {
-			busy = err
-			break
+			t.Fatalf("upload %d was refused: %v", i, err)
 		}
 		ids = append(ids, src.ID)
 	}
-	if busy == nil {
-		t.Fatalf("expected ErrBusy after %d queued uploads", queueDepth)
-	}
-	if !errors.Is(busy, ErrBusy) {
-		t.Fatalf("error = %v, want ErrBusy", busy)
+	if got := svc.pending(); got == 0 {
+		t.Fatalf("nothing is queued behind the job in flight; the uploads did not wait")
 	}
 
 	releaseNow()
@@ -1283,8 +1286,8 @@ func TestIngestQueueIsBounded(t *testing.T) {
 	})
 }
 
-// gateProcessor blocks in Process until the gate opens, which is how a bounded
-// queue is observed without sleeping for synchronisation.
+// gateProcessor blocks in Process until the gate opens, which is how a queue is
+// observed filling without sleeping for synchronisation.
 type gateProcessor struct {
 	gate chan struct{}
 }

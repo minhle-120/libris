@@ -396,14 +396,17 @@ func TestUploadRejections(t *testing.T) {
 			want:     http.StatusRequestEntityTooLarge,
 		},
 		{
-			name:     "queue full",
-			err:      fmt.Errorf("%w: 64 uploads waiting", app.ErrBusy),
+			// No upload answers this any more — the ingest queue stopped filling — but
+			// fail() is shared, so the 429 and its Retry-After stay owed to whatever else
+			// routes through it.
+			name:     "busy",
+			err:      fmt.Errorf("%w: another model is still downloading", app.ErrBusy),
 			field:    "file",
 			filename: "paper.pdf",
 			want:     http.StatusTooManyRequests,
 			extra: func(t *testing.T, resp *http.Response) {
 				if resp.Header.Get("Retry-After") == "" {
-					t.Error("a full queue should say when to come back")
+					t.Error("a refusal that invites a retry should say when to come back")
 				}
 			},
 		},

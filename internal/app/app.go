@@ -115,11 +115,15 @@ type EmbedderFor func(cfg config.Config) (Embedder, error)
 // ProcessorFor builds an ingestor for one configuration.
 type ProcessorFor func(config.Config, ingest.Sink) (Ingestor, error)
 
-// queueDepth is the number of uploads that may wait. Ingest is deliberately
-// serial — poppler and the model server both want RAM — so a burst of
-// uploads queues rather than thrashing the machine. The cap exists so a runaway
-// client cannot grow memory without bound; it is not tuned.
-const queueDepth = 64
+// The ingest queue holds every upload that is waiting, with no cap. Ingest is
+// deliberately serial — poppler and the model server both want RAM — so a burst of
+// uploads waits rather than thrashing the machine, and an upload is never refused
+// because too many arrived ahead of it. What one waiting upload costs is a source id
+// and a flag, which is orders of magnitude less than the file it describes already
+// occupies on disk, so depth is not the thing that needs bounding here.
+//
+// Depth is not the same as speed: a thousand queued files still build one at a time,
+// and the queue only decides that they are accepted while they wait.
 
 // jobTimeout bounds one ingest end to end. Nothing else bounds it: poppler runs
 // outside our process, and Close waits for the job in flight, so
@@ -141,8 +145,11 @@ var embedIdleWindow = 60 * time.Second
 // Errors the transports map to statuses. Each is wrapped with context by the
 // code that returns it, so errors.Is stays the way to test for them.
 var (
-	// ErrBusy means the ingest queue is full and the upload should be retried.
-	ErrBusy = errors.New("ingest queue is full")
+	// ErrBusy means the work could not start now because something else is mid-flight,
+	// so the same request is worth making again. It is deliberately unnamed in itself:
+	// every producer appends the thing to wait for, and the transport answers it with
+	// Retry-After. The ingest queue stopped producing it when the queue stopped filling.
+	ErrBusy = errors.New("busy")
 	// ErrTooLarge means the file passed the configured size cap.
 	ErrTooLarge = errors.New("file is over the size limit")
 	// ErrInvalid means the caller's request was not usable as sent.
@@ -205,18 +212,32 @@ type Service struct {
 	originals Originals
 	assetsDir string
 	log       *slog.Logger
-	jobs      chan job
+	// stop is not how the worker is told to finish — it waits on queueCond and tests
+	// shutting for that. It is the idempotence flag Close guards itself with, so a
+	// second Close waits on the same worker instead of closing a closed channel.
 	stop      chan struct{}
 	done      chan struct{}
 	jobCtx    context.Context
 	jobCancel context.CancelFunc
 
+	// queue is the uploads waiting for the single worker, oldest first. It grows as it
+	// is written, so it cannot fill, and queueCond is what wakes the worker when it
+	// stops being empty — or when the process begins shutting down, which is the other
+	// reason a parked worker has to stop waiting.
+	//
 	// work is what is happening to which source, so stopping one file leaves every
-	// other upload alone. It holds the runs in flight and the ids still waiting in the
-	// queue, because a channel has no contents to look at and "is this one still
-	// merely queued?" has to be answerable to stop it.
-	workMu sync.Mutex
-	work   work
+	// other upload alone: a run can be cancelled, a queued one can only be marked.
+	//
+	// All three share workMu on purpose. An upload becomes visible to the worker and
+	// gets remembered as queued inside one locked step, because otherwise a stop
+	// landing between the two would find the source neither queued nor running, and
+	// answer "this source is not being built" about work that is happening. The worker
+	// holds the lock only while taking a job, never while running one.
+	queue     []job
+	queueCond *sync.Cond
+	shutting  bool
+	workMu    sync.Mutex
+	work      work
 
 	release func(ctx context.Context) error
 	room    func(ctx context.Context) error
@@ -252,7 +273,7 @@ func New(opts Options) (*Service, error) {
 		log = slog.Default()
 	}
 
-	return &Service{
+	svc := &Service{
 		store:     opts.Store,
 		settings:  opts.Settings,
 		processor: opts.Processor,
@@ -265,11 +286,12 @@ func New(opts Options) (*Service, error) {
 		originals: Originals{Dir: opts.Originals},
 		assetsDir: opts.Assets,
 		log:       log,
-		jobs:      make(chan job, queueDepth),
 		stop:      make(chan struct{}),
 		done:      make(chan struct{}),
 		work:      work{running: map[string]*run{}, queued: map[string]bool{}},
-	}, nil
+	}
+	svc.queueCond = sync.NewCond(&svc.workMu)
+	return svc, nil
 }
 
 // Start closes out work left by a previous run and launches the ingest worker.
@@ -322,6 +344,13 @@ func (s *Service) Close() {
 	default:
 		close(s.stop)
 	}
+	// The worker waits on a condition rather than a channel, so it needs this woken by
+	// the same flag it tests. Queued uploads are dropped here exactly as they were when
+	// the queue was a full buffer: the next start sweeps them out of "processing".
+	s.workMu.Lock()
+	s.shutting = true
+	s.queueCond.Broadcast()
+	s.workMu.Unlock()
 	<-s.done
 	if s.jobCancel != nil {
 		s.jobCancel()
@@ -659,8 +688,8 @@ type work struct {
 
 // job is one source waiting in the queue, and whether its turn is a first run or a
 // resume. The queue carries this rather than a bare id because "build this file" and
-// "finish this file" are different promises, and a channel has no room to remember
-// which one it was sent.
+// "finish this file" are different promises, and the one waiting is the only place
+// that difference is still recorded.
 type job struct {
 	sourceID string
 	resume   bool
@@ -749,16 +778,28 @@ func (s *Service) StopSource(ctx context.Context, id string) (domain.Source, err
 	return source, fmt.Errorf("%w: this source is not being built", ErrInvalid)
 }
 
+// enqueue puts one upload on the queue and remembers it as waiting, in the same
+// locked step, so a stop can always tell a queued source from one that never arrived.
+//
+// It reports an error only because the callers answer one — nothing here refuses any
+// more. A queue that cannot fill has no reason to answer "try again later".
 func (s *Service) enqueue(j job) error {
-	select {
-	case s.jobs <- j:
-		s.workMu.Lock()
-		s.work.queued[j.sourceID] = true
-		s.workMu.Unlock()
-		return nil
-	default:
-		return fmt.Errorf("%w: %d uploads waiting", ErrBusy, len(s.jobs))
-	}
+	s.workMu.Lock()
+	defer s.workMu.Unlock()
+
+	s.queue = append(s.queue, j)
+	s.work.queued[j.sourceID] = true
+	s.queueCond.Signal()
+	return nil
+}
+
+// pending counts the uploads still waiting their turn. The queue is worth asking
+// rather than guessing: it has contents to look at now, and "is anything still
+// coming?" is the question the embedding model's idle clock waits on.
+func (s *Service) pending() int {
+	s.workMu.Lock()
+	defer s.workMu.Unlock()
+	return len(s.queue)
 }
 
 // ── worker ───────────────────────────────────────────────────────
@@ -766,32 +807,46 @@ func (s *Service) enqueue(j job) error {
 func (s *Service) worker() {
 	defer close(s.done)
 	for {
-		select {
-		case <-s.stop:
-			return
-		case j := <-s.jobs:
-			// The grace period restarts on work, not on completion: the point is that an
-			// upload has arrived, which is known the moment it is taken off the queue.
-			s.cancelIdleRelease()
-
-			r := &run{}
-			// jobCtx stays the parent: shutting the process down must still reach a run in
-			// flight, and that cancellation is the one a run must not mistake for a person
-			// pressing stop.
-			runCtx, stopRun := context.WithCancel(s.jobCtx)
-			r.cancel = stopRun
-			s.begin(j.sourceID, r)
-			s.makeRoom(runCtx)
-
-			ctx, cancel := context.WithTimeout(runCtx, jobTimeout)
-			s.ingest(ctx, j.sourceID, r, j.resume)
-			cancel()
-			stopRun()
-			s.end(j.sourceID)
-
-			s.armIdleRelease()
+		s.workMu.Lock()
+		for len(s.queue) == 0 && !s.shutting {
+			s.queueCond.Wait()
 		}
+		if s.shutting {
+			s.workMu.Unlock()
+			return
+		}
+		j := s.queue[0]
+		s.queue = s.queue[1:]
+		s.workMu.Unlock()
+
+		s.runJob(j)
 	}
+}
+
+// runJob builds one queued source. The worker calls it for one job at a time and waits,
+// which is the whole reason uploads queue rather than racing each other for poppler's
+// memory and the model server's.
+func (s *Service) runJob(j job) {
+	// The grace period restarts on work, not on completion: the point is that an
+	// upload has arrived, which is known the moment it is taken off the queue.
+	s.cancelIdleRelease()
+
+	r := &run{}
+	// jobCtx stays the parent: shutting the process down must still reach a run in
+	// flight, and that cancellation is the one a run must not mistake for a person
+	// pressing stop.
+	runCtx, stopRun := context.WithCancel(s.jobCtx)
+	r.cancel = stopRun
+	s.begin(j.sourceID, r)
+	s.makeRoom(runCtx)
+
+	ctx, cancel := context.WithTimeout(runCtx, jobTimeout)
+	s.ingest(ctx, j.sourceID, r, j.resume)
+	cancel()
+	stopRun()
+	s.end(j.sourceID)
+
+	s.armIdleRelease()
 }
 
 // roomTimeout bounds the ask below, and it is short because what it asks for is a courtesy: a
@@ -826,7 +881,7 @@ func (s *Service) makeRoom(ctx context.Context) {
 // while more uploads are waiting. Called by the worker between jobs, which is the one moment
 // "no upload is running" is knowable without a second source of truth.
 func (s *Service) armIdleRelease() {
-	if s.release == nil || len(s.jobs) > 0 {
+	if s.release == nil || s.pending() > 0 {
 		return
 	}
 	s.idleMu.Lock()

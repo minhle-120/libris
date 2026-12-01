@@ -5,6 +5,7 @@ import (
 	"io"
 	"log/slog"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -26,22 +27,24 @@ func TestIdleReleaseWaitsForTheQueueAndFiresOnce(t *testing.T) {
 
 	var fires atomic.Int64
 	svc := &Service{
-		jobs:    make(chan job, queueDepth),
 		work:    work{running: map[string]*run{}, queued: map[string]bool{}},
 		log:     slog.New(slog.NewTextHandler(io.Discard, nil)),
 		jobCtx:  context.Background(),
 		release: func(context.Context) error { fires.Add(1); return nil },
 	}
+	svc.queueCond = sync.NewCond(&svc.workMu)
 
 	// A job waiting is not an idle machine, however long the window is left to run. This is the
 	// rule that keeps a twenty-file drop from putting the model to sleep between files.
-	svc.jobs <- job{sourceID: "still coming"}
+	if err := svc.enqueue(job{sourceID: "still coming"}); err != nil {
+		t.Fatalf("enqueue: %v", err)
+	}
 	svc.armIdleRelease()
 	time.Sleep(5 * embedIdleWindow)
 	if got := fires.Load(); got != 0 {
 		t.Fatalf("%d releases while an upload was queued", got)
 	}
-	<-svc.jobs
+	svc.queue = nil // the worker takes it, so nothing is waiting any more
 
 	svc.armIdleRelease()
 	waitUntil(t, "the idle release", func() bool { return fires.Load() == 1 })
@@ -66,7 +69,6 @@ func TestIdleReleaseWaitsForTheQueueAndFiresOnce(t *testing.T) {
 // not care.
 func TestIdleReleaseDoesNothingWhenThereIsNobodyToTell(t *testing.T) {
 	svc := &Service{
-		jobs:   make(chan job, queueDepth),
 		work:   work{running: map[string]*run{}, queued: map[string]bool{}},
 		log:    slog.New(slog.NewTextHandler(io.Discard, nil)),
 		jobCtx: context.Background(),
