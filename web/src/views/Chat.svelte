@@ -8,6 +8,7 @@
     openCitation,
     stopTurn
   } from '../lib/store.svelte';
+  import { stripCitationLabels } from '../lib/chunks';
   import { chipLabel, citationIcon } from '../lib/format';
   import { hideCitationPreview, showCitationPreview } from '../lib/hover';
   import type { MessageStatus } from '../lib/types';
@@ -17,6 +18,7 @@
   import Badge from '../lib/ui/Badge.svelte';
   import Banner from '../lib/ui/Banner.svelte';
   import Button from '../lib/ui/Button.svelte';
+  import CopyButton from '../lib/ui/CopyButton.svelte';
   import Icon from '../lib/ui/Icon.svelte';
   import Empty from '../lib/ui/Empty.svelte';
 
@@ -216,6 +218,12 @@
                   oncite={openCitation}
                 />
               </div>
+              <div class="turn-actions">
+                <!-- The copy carries the markdown the model wrote without the [[Chunk N]]
+                     labels: on screen the chips sat inside the sentences, and that is what
+                     leaves with it. -->
+                <CopyButton text={stripCitationLabels(m.content)} label="Copy answer" />
+              </div>
               {#if m.steps?.length}
                 <Research steps={m.steps} citations={m.citations ?? []} />
               {/if}
@@ -362,6 +370,10 @@
     min-width: 0;
   }
 
+  .turn-actions {
+    display: flex;
+  }
+
   .turn.user {
     justify-self: end;
     max-width: min(100%, 34rem);
@@ -411,6 +423,27 @@
 
   .answer {
     min-width: 0;
+  }
+
+  /* The copy button waits to be noticed: the answer under the pointer reveals its own, and
+     so does keyboard focus on the button itself. A finished copy stays visible while the
+     check is up, even once the pointer has moved on. Touch has no hover, so there it simply
+     is. */
+  .turn-actions :global(.btn.copy-btn) {
+    opacity: 0;
+    transition: opacity 120ms linear;
+  }
+
+  .turn.assistant:hover :global(.btn.copy-btn),
+  .turn-actions:focus-within :global(.btn.copy-btn),
+  .turn-actions :global(.btn.copy-btn.done) {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    .turn-actions :global(.btn.copy-btn) {
+      opacity: 1;
+    }
   }
 
   .note {

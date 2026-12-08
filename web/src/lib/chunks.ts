@@ -43,6 +43,18 @@ const HALF_LABEL =
 const OFF_LIMITS = 'code, pre, .katex';
 
 /**
+ * The chunk numbers inside a `[[ … ]]` span, or null when the inside is not a list of
+ * labels. Brackets around something else — a parenthetical, a label spelled wrong — are
+ * not a citation, and stay the text they are. Both surfaces that decide this go through
+ * here, so an answer cannot be cited one way and copied another.
+ */
+function labelsIn(span: string): number[] | null {
+  const cited = [...span.matchAll(CHUNK)];
+  if (!cited.length || !SEPARATORS.test(span.replace(CHUNK, ''))) return null;
+  return cited.map((m) => Number(m[1]));
+}
+
+/**
  * Replace every well-formed label in `root` with a citation button.
  *
  * A label with no citation behind it is dropped rather than rendered as a dead button.
@@ -77,14 +89,12 @@ export function attachChips(
     const fragment = document.createDocumentFragment();
     let last = 0;
     for (const group of text.matchAll(GROUP)) {
-      const cited = [...group[1].matchAll(CHUNK)];
-      // Brackets around something that is not a list of chunk labels — a parenthetical,
-      // a label spelled wrong — are not a citation, and stay the text they are.
-      if (!cited.length || !SEPARATORS.test(group[1].replace(CHUNK, ''))) continue;
+      const nums = labelsIn(group[1]);
+      if (!nums) continue;
       const at = group.index ?? 0;
       if (at > last) fragment.append(text.slice(last, at));
-      for (const num of cited) {
-        const citation = byChunk.get(Number(num[1]));
+      for (const num of nums) {
+        const citation = byChunk.get(num);
         if (citation) fragment.append(chip(citation, onCite));
       }
       last = at + group[0].length;
@@ -106,6 +116,36 @@ function chip(citation: Citation, onCite: (citation: Citation) => void): HTMLBut
   button.addEventListener('mouseleave', hideCitationPreview);
   button.addEventListener('click', () => onCite(citation));
   return button;
+}
+
+/**
+ * The answer as prose for the clipboard: the `[[Chunk N]]` grammar taken out, so what a
+ * reader pastes elsewhere is the sentence they read and not the machinery that checked it.
+ * The same test decides here as on screen — brackets around prose are part of the writing
+ * and survive — and only the seam a removed label leaves is tidied: one space where two
+ * stood, none before punctuation that now follows the word. On screen the chip sat inside
+ * the sentence with the sentence's own spacing; the grammar's gaps do not travel.
+ */
+export function stripCitationLabels(text: string): string {
+  let out = '';
+  let last = 0;
+  for (const group of text.matchAll(GROUP)) {
+    if (!labelsIn(group[1])) continue;
+    const at = group.index ?? 0;
+    out += text.slice(last, at);
+    last = at + group[0].length;
+    const joined = text[last];
+    if (out.endsWith(' ') || out.endsWith('\t')) {
+      // One space where the label left two, and none before punctuation that now
+      // follows the word. Only the seam is touched — the writing around it is the writer's.
+      if (joined === undefined || /[ \t.,;:!?]/.test(joined)) out = out.replace(/[ \t]+$/, '');
+    } else if ((out === '' || out.endsWith('\n')) && joined !== undefined && /[ \t]/.test(joined)) {
+      // The label opened its line — or the answer: the whitespace after it would open
+      // the copied line too, so it leaves with the label.
+      while (text[last] === ' ' || text[last] === '\t') last++;
+    }
+  }
+  return out + text.slice(last);
 }
 
 /**
