@@ -50,9 +50,13 @@
     const el = thread;
     const rows = app.messages.length;
     const streaming = live?.answer.length ?? 0;
+    // The bubble grows while the model thinks, too: a thought panel taller than the fold
+    // would otherwise push its newest line below it with nothing pulling the thread back.
+    const thinking = live?.reasoning.length ?? 0;
     const turn = !!live;
     void rows;
     void streaming;
+    void thinking;
     void turn;
     if (el && stick) el.scrollTop = el.scrollHeight;
   });

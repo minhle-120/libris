@@ -473,9 +473,16 @@ const code = await withBrowser({ port: cdpPort, app, profile: '/tmp/libris-ask-p
   // only reader who could see it was one who happened to be looking. It goes into a
   // disclosure now: open while the thinking arrives, closed by the first sentence, and still
   // openable after a reload, because the thinking is stored with the answer.
+  // Longer than the panel's own window (max-height min(20rem, 45vh)) on purpose: a thought
+  // that fits needs no following, and a check whose scroll never overflows proves nothing
+  // about the scroll. The overflow has to clear the 48px stick threshold too, or a reader
+  // at the top would still count as being at the bottom.
+  // The repeat wraps the whole concatenation: binding to the second literal alone would
+  // make a thought of one sentence repeated twenty times over, and the checks below want
+  // the full paragraph long.
   const THOUGHT =
-    'The question asks for a figure. Page two holds one, and the registry numbers it first, ' +
-    'so the answer is a sentence with one label in it. '.repeat(8);
+    ('The question asks for a figure. Page two holds one, and the registry numbers it first, ' +
+      'so the answer is a sentence with one label in it. ').repeat(20);
   // Long on purpose, both halves: each phase has to last longer than a poll takes, or the
   // harness asserts on a race it happens to win.
   const SAID =
@@ -504,6 +511,51 @@ const code = await withBrowser({ port: cdpPort, app, profile: '/tmp/libris-ask-p
     () => JSON.stringify(thinking)
   );
 
+  // The thought overflows its panel, so following is observable: pinned at the bottom is
+  // the newest line arriving in view rather than below the fold of the panel itself.
+  const followed = await ui.until(
+    `
+    const box = document.querySelector('.turn.live .think .scroll');
+    if (!box || box.scrollHeight <= box.clientHeight) return null;
+    return { top: box.scrollTop, gap: box.scrollHeight - box.scrollTop - box.clientHeight };
+    `,
+    300,
+    10
+  );
+  checks.check(
+    'the thinking follows its own stream',
+    followed && followed.top > 0 && followed.gap < 48,
+    () => JSON.stringify(followed)
+  );
+
+  // A wheel up is heard the moment it arrives, before any later fragment could pin the
+  // panel back. The position change stands in for the gesture's effect — what is under
+  // test is that no fragment pulls the reader back down, not pointer physics; the hover
+  // checks drive synthetic boundary events the same way.
+  const held = await ui.eval(`
+    const box = document.querySelector('.turn.live .think .scroll');
+    if (!box) return null;
+    box.dispatchEvent(new WheelEvent('wheel', { deltaY: -120, bubbles: true, cancelable: true }));
+    box.scrollTop = 0;
+    return { before: box.textContent.length };
+  `);
+  const stayed = await ui.until(
+    `
+    const box = document.querySelector('.turn.live .think .scroll');
+    if (!box || box.textContent.length <= ${held?.before ?? 0}) return null;
+    return { top: box.scrollTop };
+    `,
+    200,
+    10
+  );
+  checks.check(
+    'and a wheel up stops the following until the reader returns',
+    held && stayed?.top === 0,
+    () => JSON.stringify({ held, stayed })
+  );
+
+  // A wider window than the checks around it: this one waits out the rest of a thought
+  // that was made long on purpose, and the first sentence cannot land before it is done.
   const midAnswer = await ui.until(
     `
     const turn = document.querySelector('.turn.live');
@@ -513,7 +565,7 @@ const code = await withBrowser({ port: cdpPort, app, profile: '/tmp/libris-ask-p
       hidden: getComputedStyle(row.querySelector('.panel')).display === 'none'
     };
     `,
-    200,
+    400,
     10
   );
   checks.check(

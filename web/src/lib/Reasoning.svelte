@@ -45,6 +45,39 @@
   const label = $derived(
     live ? 'Thinking…' : ms > 0 ? `Thought for ${formatDuration(ms)}` : 'Thought'
   );
+
+  let scroller = $state<HTMLElement>();
+
+  /** Following means the reader has not taken the wheel: true from birth, false when a
+   *  wheel pulls up, true again when a scroll lands back at the bottom. The same rule as
+   *  the thread's own stick — watch the work by staying at its newest line, read what
+   *  already arrived by leaving it. */
+  let stick = true;
+
+  function onscroll() {
+    const el = scroller;
+    if (!el) return;
+    stick = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+  }
+
+  /** A wheel up is heard the moment it arrives, not when its scroll event does. Thinking
+   *  lands faster than a frame, and a fragment that pinned the panel in between would
+   *  undo the gesture before the reader's own scroll ever reported it — the one case
+   *  where this component cannot follow the thread's scroll-only stick. */
+  function onwheel(e: WheelEvent) {
+    if (e.deltaY < 0) stick = false;
+  }
+
+  $effect(() => {
+    // Reading these is the subscription: the effect runs again as each fragment lands,
+    // and picks up whatever `stick` has become since.
+    const arrived = text.length;
+    const shown = open;
+    const following = live && stick;
+    void arrived;
+    if (!shown || !following || !scroller) return;
+    scroller.scrollTop = scroller.scrollHeight;
+  });
 </script>
 
 <div class="think" class:open>
@@ -63,7 +96,7 @@
   <!-- Hidden rather than unmounted, so `aria-controls` names a real element whether or
        not the row is open. Nothing inside it takes focus, so nothing focusable is hidden. -->
   <div id={panel} class="panel" role="region" aria-label="The model's reasoning">
-    <div class="scroll">{text}</div>
+    <div class="scroll" bind:this={scroller} onwheel={onwheel} onscroll={onscroll}>{text}</div>
   </div>
 </div>
 
