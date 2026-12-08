@@ -204,6 +204,10 @@ func main() {
 		// And the same exchange in the other direction, before a file is read: the answering model
 		// leaves the card so the ingest of this one has room on it.
 		RoomForIngest: ingestRoomFor(&clients, settings),
+		// And the GPU embedding instance out of the way before a question's first call to the
+		// answering model, so the router has a slot for it instead of an eviction to run first.
+		// The CPU embedder a question's search vector dials is not named and stays up.
+		ChatRoom: chatRoomFor(&clients, settings),
 		// The answer path. Chats and Search are the same database the sources live
 		// in — one process owns the directory — and the models are resolved per
 		// question for the same reason the embedder is.

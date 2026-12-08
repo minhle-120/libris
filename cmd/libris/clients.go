@@ -82,6 +82,18 @@ func embedderReleaser(clients *clientCache, settings settingsSource) func(contex
 	return modelReleaser(clients, settings, string(engine.AliasEmbed))
 }
 
+// chatRoomFor is what the app asks before a question's first call to the answering model: the
+// same exchange as embedderReleaser — the GPU embedding instance off the card — timed by the
+// arrival of a question rather than an idle clock after uploads.
+//
+// It names one instance and only that one. The CPU embedder (AliasEmbedCPU) is not the target:
+// it is what a question's own search vector dials, so putting it down would make the question
+// pay for a reload it is about to need. Only the GPU instance — the one an upload left resident,
+// and the one the router would have to evict to fit the answering model — gets asked to leave.
+func chatRoomFor(clients *clientCache, settings settingsSource) func(context.Context) error {
+	return modelReleaser(clients, settings, string(engine.AliasEmbed))
+}
+
 // ingestRoomFor is what the app asks before it starts reading a file: the model that answers
 // questions is off the card, so the ffmpeg, poppler and embedding passes that are about to run
 // have somewhere to go.

@@ -89,6 +89,31 @@ func (e AskEvents) delta(d chat.Delta) {
 	}
 }
 
+// makeRoomForChat asks whoever runs the model server to put the embedding instance down before
+// this question's first call to the answering model. It is RoomForIngest's exchange aimed at the
+// other side: there, the file needs the card and the answer steps aside; here, the answer needs
+// the card and the embedder steps aside.
+//
+// The question itself never touches that instance — a question's search vector goes to the CPU
+// one (serving.Target.EmbedQueryModel), which this ask does not name — so putting it down costs
+// the question nothing and buys the research turn a resident set with room for it already: the
+// router's cap is small enough that an embedder left up makes the chat model wait on an eviction
+// or queue behind a batch instead of loading.
+//
+// Asked once per question, not once per model call: the synthesis stream reuses whatever the
+// research turn loaded. Like makeRoom, it waits — the point is the room being there when the
+// request lands — and like makeRoom, a failure is a Warn rather than a refused answer.
+func (s *Service) makeRoomForChat(ctx context.Context) {
+	if s.chatRoom == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(ctx, roomTimeout)
+	defer cancel()
+	if err := s.chatRoom(ctx); err != nil {
+		s.log.Warn("could not make room for the answer; asking anyway", "err", err)
+	}
+}
+
 // Ask runs one question against a notebook and returns the assistant message it
 // produced, as stored.
 //
@@ -152,6 +177,10 @@ func (s *Service) Ask(ctx context.Context, notebookID, chatID, question string, 
 	if err != nil {
 		return domain.Message{}, err
 	}
+
+	// The embedding instance leaves the card before the first call that names the answering
+	// model, so the router has a slot for it instead of an eviction to run first.
+	s.makeRoomForChat(ctx)
 
 	retriever := retrieve.New(s.search, models.Probe, retrieve.FileAssets{}, models.Caps)
 	research := chat.NewResearch(models.Chat, retriever, chatConfig(cfg, models), ev.status)

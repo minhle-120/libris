@@ -185,6 +185,17 @@ type Options struct {
 	// convenience. Nil means there is nobody to ask, which is what external mode is.
 	RoomForIngest func(ctx context.Context) error
 
+	// ChatRoom is optional, and it is RoomForIngest aimed at the other side of a question: before
+	// the answering model is asked, it tells the program that runs the model server that the
+	// embedding instance holding the card may give it back. The router keeps a bounded number of
+	// instances resident and evicts least-recently-used ones to make room; asking by name first is
+	// what turns "the chat model will eventually get a slot" into "the chat model gets the slot",
+	// without a question waiting behind an eviction or a batch that is already running.
+	//
+	// It is asked and not demanded, on the same reasoning as RoomForIngest: a refusal is a Warn
+	// and the question is answered anyway. Nil means there is nobody to ask.
+	ChatRoom func(ctx context.Context) error
+
 	// Chats, Models and Search are the answer path. All three are optional: a
 	// Service wired for ingest alone is a legitimate build, and Ask says plainly
 	// that this build cannot answer rather than failing somewhere underneath.
@@ -239,8 +250,9 @@ type Service struct {
 	workMu    sync.Mutex
 	work      work
 
-	release func(ctx context.Context) error
-	room    func(ctx context.Context) error
+	release  func(ctx context.Context) error
+	room     func(ctx context.Context) error
+	chatRoom func(ctx context.Context) error
 	// idle is guarded by idleMu because it is written by the worker and cleared by the goroutine
 	// the timer fires its callback in — the one place in this file where two goroutines own a
 	// field, and the reason for the lock rather than a comment saying "only the worker touches
@@ -280,6 +292,7 @@ func New(opts Options) (*Service, error) {
 		embedder:  opts.Embedder,
 		release:   opts.ReleaseEmbedder,
 		room:      opts.RoomForIngest,
+		chatRoom:  opts.ChatRoom,
 		chats:     opts.Chats,
 		models:    opts.Models,
 		search:    opts.Search,
