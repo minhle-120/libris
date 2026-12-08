@@ -1,4 +1,4 @@
-import { chipLabel } from './format';
+import { hideCitationPreview, showCitationPreview } from './hover';
 import type { Citation, Segment } from './types';
 
 /**
@@ -98,10 +98,12 @@ function chip(citation: Citation, onCite: (citation: Citation) => void): HTMLBut
   const button = document.createElement('button');
   button.className = 'inline';
   button.type = 'button';
-  // The number is the label and the locator is the tooltip, which is the same split the
-  // chip row above the answer makes — one rule for both, in lib/format.ts.
-  button.title = `${citation.source_name} — ${chipLabel(citation)}`;
+  // The number is the label; what a hover says about the citation — source, locator, and the
+  // chunk's own words — comes from lib/hover.ts, which is the one preview both chip surfaces
+  // share, and its header line comes from lib/format.ts like the labels do.
   button.textContent = String(citation.chunk);
+  button.addEventListener('mouseenter', (e) => showCitationPreview(e, citation));
+  button.addEventListener('mouseleave', hideCitationPreview);
   button.addEventListener('click', () => onCite(citation));
   return button;
 }

@@ -817,6 +817,46 @@ html.resizing * {
   color: #fff;
 }
 
+/* ── Citation hover preview ─────────────────────────────────────────────
+   What resting on a citation chip says: where it points, and the chunk's own words when it
+   has them. It lives on <body> (lib/hover.ts) because both chip surfaces sit inside scrolling
+   containers that would clip anything anchored to the chip itself, and it is dressed like the
+   modal — the one other surface that floats over the page — rather than like a borderless tint. */
+
+.cite-hover {
+  position: fixed;
+  z-index: 40;
+  max-width: min(340px, calc(100vw - 16px));
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: 0 12px 28px rgba(1, 4, 9, 0.25);
+  font-size: var(--fs-sm);
+  line-height: var(--lh);
+  pointer-events: none;
+}
+
+.cite-hover-head {
+  margin-bottom: 3px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+/* The chunk's words are prose with the document's own line breaks, and a chunk can reach a
+   thousand words — long enough that showing all of it would cover the answer being hovered.
+   Clamped here; clicking the chip opens the whole page at the cited place. */
+.cite-hover-quote {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 8;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
 /* Syntax colours reuse the app's own palette, so a code block cannot disagree with its page
    in either theme. */
 .hljs-comment,

@@ -220,6 +220,43 @@ const code = await withBrowser({ port: cdpPort, app, profile: '/tmp/libris-ask-p
   checks.check('the label is also a button inside the sentence', (answered?.inline.length ?? 0) > 0, () => JSON.stringify(answered?.inline));
   checks.check('an answered turn carries no warning', answered?.note === '', () => `note=${answered?.note}`);
 
+  // ── what resting on a citation says ─────────────────────────────
+  // The preview is wired to boundary events, so synthetic ones are the honest drive: what is
+  // being checked is that entering a chip raises the preview and leaving it takes the preview
+  // away — not where on the screen the pointer happened to be.
+  const hoverRow = await ui.eval(`
+    const chip = document.querySelector('.turn.assistant:last-of-type .chips .cite');
+    if (!chip) return null;
+    chip.dispatchEvent(new MouseEvent('mouseenter'));
+    const tip = document.querySelector('.cite-hover');
+    const shown = tip && {
+      head: tip.querySelector('.cite-hover-head')?.textContent ?? '',
+      quote: tip.querySelector('.cite-hover-quote')?.textContent ?? ''
+    };
+    chip.dispatchEvent(new MouseEvent('mouseleave'));
+    return shown && { ...shown, gone: !document.querySelector('.cite-hover') };
+  `);
+  checks.check(
+    'resting on a citation chip previews where it points and the chunk’s words',
+    /Chunk 1/.test(hoverRow?.head ?? '') && (hoverRow?.quote ?? '').length > 0 && hoverRow?.gone === true,
+    () => JSON.stringify(hoverRow)
+  );
+
+  const hoverInline = await ui.eval(`
+    const b = document.querySelector('.turn.assistant:last-of-type .answer .inline');
+    if (!b) return null;
+    b.dispatchEvent(new MouseEvent('mouseenter'));
+    const tip = document.querySelector('.cite-hover');
+    const shown = !!tip && (tip.querySelector('.cite-hover-quote')?.textContent ?? '').length > 0;
+    b.dispatchEvent(new MouseEvent('mouseleave'));
+    return { shown, gone: !document.querySelector('.cite-hover') };
+  `);
+  checks.check(
+    'the chip inside the sentence previews the same words',
+    hoverInline?.shown === true && hoverInline?.gone === true,
+    () => JSON.stringify(hoverInline)
+  );
+
   // ── the two calls the turn is made of ──────────────────────────
   const wire = await stats();
   checks.check('the turn made a research call and a synthesis call', wire.chatRequests >= 2, () => JSON.stringify(wire));

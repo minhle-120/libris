@@ -9,6 +9,7 @@
     stopTurn
   } from '../lib/store.svelte';
   import { chipLabel, citationIcon } from '../lib/format';
+  import { hideCitationPreview, showCitationPreview } from '../lib/hover';
   import type { MessageStatus } from '../lib/types';
   import Rich from '../lib/Rich.svelte';
   import Reasoning from '../lib/Reasoning.svelte';
@@ -190,7 +191,8 @@
                     <button
                       class="cite"
                       type="button"
-                      title="{c.source_name} — {chipLabel(c)}"
+                      onmouseenter={(e) => showCitationPreview(e, c)}
+                      onmouseleave={hideCitationPreview}
                       onclick={() => openCitation(c)}
                     >
                       <Icon name={citationIcon(c.kind)} size={13} />
@@ -226,7 +228,13 @@
               <div class="chips">
                 {#each live.citations as c (c.segment_id + c.chunk)}
                   <!-- Disabled: not yet the frozen set the answer is being written against. -->
-                  <button class="cite" type="button" disabled title="{c.source_name} — {chipLabel(c)}">
+                  <button
+                    class="cite"
+                    type="button"
+                    disabled
+                    onmouseenter={(e) => showCitationPreview(e, c)}
+                    onmouseleave={hideCitationPreview}
+                  >
                     <Icon name={citationIcon(c.kind)} size={13} />
                     {chipLabel(c)}
                   </button>
