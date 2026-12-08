@@ -187,6 +187,34 @@ export type Citation = {
   span: Provenance;
 };
 
+/**
+ * One chunk a search brought back, frozen small when the turn was written: enough
+ * to say what was found and how strongly it matched. The quote belongs to Citation —
+ * a hit row is a record of the looking, not something to open.
+ */
+export type StepHit = {
+  /** The [[Chunk N]] label the turn minted for it — the same numbering the
+   *  citations use, which is what ties "answered from Chunk 3" to the search that
+   *  surfaced it. */
+  chunk: number;
+  source_name: string;
+  ordinal: number;
+  score: number;
+  /** Came along by position — beside a match, not itself one. Its score is the
+   *  seed's borrowed one, which is why this says so. Absent for direct hits. */
+  neighbour?: boolean;
+};
+
+/**
+ * One search the research ran: the query as the model sent it — the query *is* the
+ * research, not a paraphrase of it — and the chunks it added to the turn's evidence,
+ * best match first.
+ */
+export type SearchStep = {
+  query: string;
+  hits: StepHit[];
+};
+
 export type Message = {
   id: number;
   chat_id: string;
@@ -200,6 +228,10 @@ export type Message = {
   reasoning?: string;
   /** How long it took, in milliseconds; absent when nothing was thought. */
   reasoning_ms?: number;
+  /** The searches the turn ran, frozen when it was written so a deep dive opens days
+   *  later exactly as the research went. Never part of Content, and never given back
+   *  to a model. Absent for a turn that never searched. */
+  steps?: SearchStep[];
 };
 
 // ── the machine ──────────────────────────────────────────────────

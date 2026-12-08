@@ -74,6 +74,13 @@ type Message struct {
 	// ReasoningMS is how long the model thought before its first sentence. Zero means
 	// it never thought, which is a different thing from thinking for no time.
 	ReasoningMS int64 `json:"reasoning_ms,omitempty"`
+
+	// Steps is the research the turn ran, recorded as the reader sees it: each
+	// search's query and what the corpus gave back for it. Frozen at write time
+	// like Citations — the loop, the registry and the model are all forgotten by
+	// the time the row is written — so a deep dive opens days later exactly as
+	// the turn ran. Empty for a user message and for a turn that never searched.
+	Steps []SearchStep `json:"steps,omitempty"`
 }
 
 // MessageUpdate is what a finished turn writes back into the row that was appended
@@ -129,6 +136,42 @@ type Citation struct {
 	Asset *Asset `json:"asset,omitempty"`
 
 	Span Provenance `json:"span"`
+}
+
+// SearchStep is one query_knowledge_base call as a reader sees it: the sentence
+// the model actually sent — not a paraphrase of it, because the query *is* the
+// research — and the chunks that search added to the turn's evidence.
+//
+// A step records what the search brought back, not what the answer ended up using:
+// the Citations already say which chunks were relied on, and a reader comparing the
+// two is exactly the reader this record is for. Searches are ordered by when the
+// loop ran them; hits within one are ordered best-match first.
+type SearchStep struct {
+	Query string    `json:"query"`
+	Hits  []StepHit `json:"hits"`
+}
+
+// StepHit is one chunk a search brought back, frozen small: enough to say what was
+// found and how strongly it matched, without the chunk's text. The quote belongs to
+// Citations, which freeze it because an answer's sentences point at them; a hit row
+// is a record of the looking, and a re-ingested corpus must not make old rows wrong
+// by carrying position claims they can no longer honour.
+type StepHit struct {
+	// Chunk is the [[Chunk N]] label the turn minted for it — the same numbering
+	// the Citations use, which is what lets a reader tie "answered from Chunk 3"
+	// back to the search that surfaced it.
+	Chunk      int    `json:"chunk"`
+	SourceName string `json:"source_name"`
+	Ordinal    int    `json:"ordinal"`
+
+	// Score is the match strength the ranking gave. A neighbour's score is its
+	// seed's, because nothing compared the neighbour to the query — which is why
+	// Neighbour exists to say so rather than leaving the number unexplained.
+	Score float64 `json:"score"`
+
+	// Neighbour marks a chunk that came along by position — beside a match, not
+	// itself one. Omitted when false, which is every direct hit.
+	Neighbour bool `json:"neighbour,omitempty"`
 }
 
 // CitationFrom freezes a chunk into something a citation can be built from later,

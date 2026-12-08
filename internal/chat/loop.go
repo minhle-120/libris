@@ -117,6 +117,7 @@ type Research struct {
 	registry *retrieve.Registry
 	cfg      Config
 	status   StatusFunc
+	search   SearchFunc
 
 	schemas []llm.Tool
 	serr    error
@@ -126,9 +127,16 @@ type Research struct {
 // nil, which means the caller polls instead of listening.
 type StatusFunc func(text string)
 
+// SearchFunc reports each search as the loop runs it: the query the model sent and
+// the evidence the corpus gave back for it. Called from the turn's goroutine between
+// one iteration and the next, so a caller can show the research while a turn that
+// takes a minute of CPU inference is still running it — and keep a record of it
+// afterwards. May be nil, which means the caller sees only the finished Result.
+type SearchFunc func(query string, hits []retrieve.Evidence)
+
 // NewResearch wires one turn. The Retriever is shared between turns — it holds no
 // per-turn state — while the registry does not travel at all.
-func NewResearch(client LLM, retriever *retrieve.Retriever, cfg Config, status StatusFunc) *Research {
+func NewResearch(client LLM, retriever *retrieve.Retriever, cfg Config, status StatusFunc, search SearchFunc) *Research {
 	reg := retrieve.NewRegistry()
 	schemas, serr := Schemas()
 	return &Research{
@@ -137,6 +145,7 @@ func NewResearch(client LLM, retriever *retrieve.Retriever, cfg Config, status S
 		tools:    NewTools(retriever, reg, "", "", cfg.retrieval()),
 		cfg:      cfg,
 		status:   status,
+		search:   search,
 		schemas:  schemas,
 		serr:     serr,
 	}
@@ -230,6 +239,10 @@ func (r *Research) Ask(ctx context.Context, notebookID, question, history string
 				}
 				return nil, err
 			}
+			// The search is reported as it happens rather than from the finished
+			// Result: a reader watching the turn should see each query land while the
+			// loop is still running it.
+			r.searched(toolReply.Query, toolReply.Found)
 			if toolReply.Status != "" {
 				r.report(toolReply.Status)
 			}
@@ -299,6 +312,16 @@ func (r *Research) report(text string) {
 	if r.status != nil {
 		r.status(text)
 	}
+}
+
+// searched reports one real search to the caller, if it listens. Query is empty for
+// every call that was not a search that ran — a gate refusal, nothing to search with,
+// a terminal tool — so the check here is what keeps the record to searches alone.
+func (r *Research) searched(query string, hits []retrieve.Evidence) {
+	if query == "" || r.search == nil {
+		return
+	}
+	r.search(query, hits)
 }
 
 // toolMessage closes one call. Every call in the transcript gets one, including the

@@ -13,6 +13,7 @@
   import type { MessageStatus } from '../lib/types';
   import Rich from '../lib/Rich.svelte';
   import Reasoning from '../lib/Reasoning.svelte';
+  import Research from '../lib/Research.svelte';
   import Badge from '../lib/ui/Badge.svelte';
   import Banner from '../lib/ui/Banner.svelte';
   import Button from '../lib/ui/Button.svelte';
@@ -211,6 +212,9 @@
                   oncite={openCitation}
                 />
               </div>
+              {#if m.steps?.length}
+                <Research steps={m.steps} citations={m.citations ?? []} />
+              {/if}
               {#if row.v}
                 <p class="note">
                   <Badge tone={row.v.tone}>{row.v.word}</Badge>
@@ -261,6 +265,11 @@
                 </p>
               {/if}
             </div>
+            {#if live.steps.length}
+              <!-- The record grows while the research runs: each search lands whole, and
+                   opening it mid-turn is watching the work rather than reading its result. -->
+              <Research steps={live.steps} citations={live.citations} live={!live.answer} />
+            {/if}
           </div>
         {/if}
       {/if}

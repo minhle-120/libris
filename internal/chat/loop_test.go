@@ -68,9 +68,17 @@ type turn struct {
 	res      *Result
 	err      error
 	status   []string
+	searches []searchRecord
 	llm      *fakeLLM
 	corpus   *stubCorpus
 	research *Research
+}
+
+// searchRecord is one search as the loop's callback handed it over: the query and
+// what the corpus gave back for it.
+type searchRecord struct {
+	query string
+	hits  []retrieve.Evidence
 }
 
 func (t *turn) evidenceText() string {
@@ -86,13 +94,16 @@ func run(t *testing.T, corpus *stubCorpus, replies ...llm.ChatResponse) *turn {
 	t.Helper()
 	model := &fakeLLM{replies: replies}
 	var status []string
+	var searches []searchRecord
 	ret := retrieve.New(corpus, &stubEmbed{}, nil, nil)
-	r := NewResearch(model, ret, defaultConfig(), func(s string) { status = append(status, s) })
+	r := NewResearch(model, ret, defaultConfig(),
+		func(s string) { status = append(status, s) },
+		func(q string, h []retrieve.Evidence) { searches = append(searches, searchRecord{q, h}) })
 	res, err := r.Ask(context.Background(), "nb1", "How fast is the coastline retreating?", "")
 	if err != nil {
 		t.Helper()
 	}
-	return &turn{res: res, err: err, status: status, llm: model, corpus: corpus, research: r}
+	return &turn{res: res, err: err, status: status, searches: searches, llm: model, corpus: corpus, research: r}
 }
 
 func mustResult(t *testing.T, tr *turn) *Result {
@@ -232,7 +243,7 @@ func TestCanceledBeforeTheFirstCall(t *testing.T) {
 	cancel()
 
 	model := &fakeLLM{replies: []llm.ChatResponse{toolCallReply(searchCall("c1", "x"))}}
-	r := NewResearch(model, retrieve.New(&stubCorpus{}, &stubEmbed{}, nil, nil), defaultConfig(), nil)
+	r := NewResearch(model, retrieve.New(&stubCorpus{}, &stubEmbed{}, nil, nil), defaultConfig(), nil, nil)
 	res, err := r.Ask(ctx, "nb1", "q", "")
 	if err != nil {
 		t.Fatalf("cancellation raised: %v", err)
@@ -250,7 +261,7 @@ func TestCanceledBeforeTheFirstCall(t *testing.T) {
 func TestCanceledDuringAModelCall(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	model := &cancelOnSecondCall{cancel: cancel}
-	r := NewResearch(model, retrieve.New(&stubCorpus{}, &stubEmbed{}, nil, nil), defaultConfig(), nil)
+	r := NewResearch(model, retrieve.New(&stubCorpus{}, &stubEmbed{}, nil, nil), defaultConfig(), nil, nil)
 	res, err := r.Ask(ctx, "nb1", "q", "")
 	if err != nil {
 		t.Fatalf("cancellation raised: %v", err)
@@ -442,7 +453,7 @@ func TestIdsRestartEachTurn(t *testing.T) {
 		toolCallReply(searchCall("c", "two")),
 		toolCallReply(call("d", ToolFinalize, `{"indices":[1]}`)),
 	}}
-	r := NewResearch(model, retrieve.New(corpus, &stubEmbed{}, nil, nil), defaultConfig(), nil)
+	r := NewResearch(model, retrieve.New(corpus, &stubEmbed{}, nil, nil), defaultConfig(), nil, nil)
 	if _, err := r.Ask(context.Background(), "nb1", "q1", ""); err != nil {
 		t.Fatal(err)
 	}
@@ -635,7 +646,7 @@ func TestSettingsShapeTheTurn(t *testing.T) {
 	cfg := defaultConfig()
 	cfg.MaxIterations = 2
 	cfg.TopK = 8
-	r := NewResearch(model, retrieve.New(corpus, &stubEmbed{}, nil, nil), cfg, nil)
+	r := NewResearch(model, retrieve.New(corpus, &stubEmbed{}, nil, nil), cfg, nil, nil)
 	res, err := r.Ask(context.Background(), "nb1", "q", "")
 	if err != nil {
 		t.Fatal(err)
@@ -655,7 +666,7 @@ func TestSettingsShapeTheTurn(t *testing.T) {
 // chat server is not something the model can rephrase its way out of.
 func TestModelFailurePropagates(t *testing.T) {
 	model := &fakeLLM{err: errors.New("connection refused")}
-	r := NewResearch(model, retrieve.New(&stubCorpus{}, &stubEmbed{}, nil, nil), defaultConfig(), nil)
+	r := NewResearch(model, retrieve.New(&stubCorpus{}, &stubEmbed{}, nil, nil), defaultConfig(), nil, nil)
 	if _, err := r.Ask(context.Background(), "nb1", "q", ""); err == nil {
 		t.Fatal("a dead chat server was swallowed")
 	} else if !strings.Contains(err.Error(), "iteration 1") {
@@ -666,7 +677,7 @@ func TestModelFailurePropagates(t *testing.T) {
 // An empty reply is a server problem described as one, not a panic on Choices[0].
 func TestServerReturningNothingIsAnError(t *testing.T) {
 	model := &fakeLLM{replies: []llm.ChatResponse{{}}}
-	r := NewResearch(model, retrieve.New(&stubCorpus{}, &stubEmbed{}, nil, nil), defaultConfig(), nil)
+	r := NewResearch(model, retrieve.New(&stubCorpus{}, &stubEmbed{}, nil, nil), defaultConfig(), nil, nil)
 	if _, err := r.Ask(context.Background(), "nb1", "q", ""); err == nil {
 		t.Fatal("an empty completion was accepted")
 	}
@@ -674,7 +685,7 @@ func TestServerReturningNothingIsAnError(t *testing.T) {
 
 // A turn needs a question. Not a blank one, and not a nil panic later.
 func TestAskingNothing(t *testing.T) {
-	r := NewResearch(&fakeLLM{}, retrieve.New(&stubCorpus{}, &stubEmbed{}, nil, nil), defaultConfig(), nil)
+	r := NewResearch(&fakeLLM{}, retrieve.New(&stubCorpus{}, &stubEmbed{}, nil, nil), defaultConfig(), nil, nil)
 	if _, err := r.Ask(context.Background(), "nb1", "   ", ""); err == nil {
 		t.Fatal("an empty question was researched")
 	}
@@ -703,7 +714,7 @@ func runWithHistory(t *testing.T, history string, replies ...llm.ChatResponse) *
 	corpus := &stubCorpus{hits: []domain.Hit{textChunk("d:0000", "d", 0, "x")}}
 	model := &fakeLLM{replies: replies}
 	var status []string
-	r := NewResearch(model, retrieve.New(corpus, &stubEmbed{}, nil, nil), defaultConfig(), func(s string) { status = append(status, s) })
+	r := NewResearch(model, retrieve.New(corpus, &stubEmbed{}, nil, nil), defaultConfig(), func(s string) { status = append(status, s) }, nil)
 	res, err := r.Ask(context.Background(), "nb1", "How fast is the coastline retreating?", history)
 	return &turn{res: res, err: err, status: status, llm: model, corpus: corpus, research: r}
 }
@@ -723,6 +734,50 @@ func TestStatusLines(t *testing.T) {
 	}
 	if !containsContaining(tr.status, "iteration 2") {
 		t.Errorf("the second iteration was silent: %v", tr.status)
+	}
+}
+
+// The record of the research is reported search by search, as it happens: each query
+// the model sent and what the corpus gave back for it — including a search that found
+// nothing, because "looked here, empty" is half of why a turn answers what it does.
+func TestSearchesAreReportedAsTheyRun(t *testing.T) {
+	corpus := &stubCorpus{batches: [][]domain.Hit{
+		{textChunk("doc:0000", "doc", 0, "3mm a year"), textChunk("doc:0005", "doc", 5, "since 1990")},
+		{}, // the sharper query finds nothing the corpus has
+	}}
+	tr := run(t, corpus,
+		toolCallReply(searchCall("c1", "coastal erosion")),
+		toolCallReply(searchCall("c2", "holderness cliff surveys 1990")),
+		toolCallReply(call("c3", ToolFinalize, `{"indices":[1]}`)))
+	mustResult(t, tr)
+
+	if len(tr.searches) != 2 {
+		t.Fatalf("reported %d searches, want the two that ran: %v", len(tr.searches), tr.searches)
+	}
+	first := tr.searches[0]
+	if first.query != "coastal erosion" || len(first.hits) != 2 {
+		t.Errorf("first search reported %q with %d hits, want the query and both chunks", first.query, len(first.hits))
+	}
+	if second := tr.searches[1]; second.query != "holderness cliff surveys 1990" || len(second.hits) != 0 {
+		t.Errorf("second search reported %q with %d hits: a search that found nothing is still reported",
+			second.query, len(second.hits))
+	}
+}
+
+// A call that was not a search that ran reports nothing: the gate's refusal costs an
+// iteration but leaves no trace in the record, which is about what the research
+// looked at rather than what the model got scolded for.
+func TestRefusalsAreNotReportedAsSearches(t *testing.T) {
+	tr := run(t, &stubCorpus{hits: []domain.Hit{textChunk("doc:0000", "doc", 0, "the answer")}},
+		toolCallReply(call("c1", ToolFinalize, `{"indices":[1]}`)), // refused: search first
+		toolCallReply(searchCall("c2", "what is the answer")),
+		toolCallReply(call("c3", ToolFinalize, `{"indices":[1]}`)))
+	res := mustResult(t, tr)
+	if res.Status != Synthesize {
+		t.Fatalf("Status = %v, want Synthesize", res.Status)
+	}
+	if len(tr.searches) != 1 || tr.searches[0].query != "what is the answer" {
+		t.Errorf("reported searches = %+v, want only the one that ran", tr.searches)
 	}
 }
 
@@ -769,7 +824,7 @@ func TestChunkBudgetIsHonoured(t *testing.T) {
 		toolCallReply(searchCall("c1", "k")),
 		toolCallReply(call("c2", ToolFinalize, `{"indices":[1,2,3,4,5]}`)),
 	}}
-	r := NewResearch(model, retrieve.New(corpus, &stubEmbed{}, nil, nil), cfg, nil)
+	r := NewResearch(model, retrieve.New(corpus, &stubEmbed{}, nil, nil), cfg, nil, nil)
 	res, err := r.Ask(context.Background(), "nb1", "q", "")
 	if err != nil {
 		t.Fatal(err)
@@ -822,7 +877,7 @@ func TestThinkingSwitchTravelsOnEveryResearchRequest(t *testing.T) {
 		cfg := defaultConfig()
 		cfg.Thinking = thinking
 		model := &fakeLLM{replies: []llm.ChatResponse{textReply("answering from memory")}}
-		r := NewResearch(model, retrieve.New(&stubCorpus{}, &stubEmbed{}, nil, nil), cfg, nil)
+		r := NewResearch(model, retrieve.New(&stubCorpus{}, &stubEmbed{}, nil, nil), cfg, nil, nil)
 		if _, err := r.Ask(context.Background(), "nb1", "How fast is the coastline retreating?", ""); err != nil {
 			t.Fatalf("Thinking=%v: the turn raised: %v", thinking, err)
 		}

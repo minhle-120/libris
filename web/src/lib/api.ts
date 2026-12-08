@@ -8,6 +8,7 @@ import type {
   Message,
   ModelsView,
   Notebook,
+  SearchStep,
   Segment,
   Serving,
   Source,
@@ -276,6 +277,10 @@ export async function listMessages(
 export type AskEvents = {
   /** A sentence for the status line. Never part of the answer, never stored. */
   onStatus?: (text: string) => void;
+  /** Fires once per search as the research runs: the query and what came back for
+   *  it. The same freeze the turn's row keeps, so the record does not change once
+   *  the answer lands. */
+  onStep?: (step: SearchStep) => void;
   /** Fires once, before the answer streams, so the sources can be shown while it is written. */
   onCitations?: (citations: Citation[]) => void;
   /** The answer arriving. `reasoning` is a model thinking out loud: show it as
@@ -364,6 +369,9 @@ function dispatch(frame: string, events: AskEvents) {
   switch (name) {
     case "status":
       events.onStatus?.((payload as { text?: string }).text ?? "");
+      break;
+    case "step":
+      events.onStep?.(payload as SearchStep);
       break;
     case "citations":
       events.onCitations?.(payload as Citation[]);

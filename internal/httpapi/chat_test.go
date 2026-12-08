@@ -34,6 +34,7 @@ func chatServer(t *testing.T, f *fakeAPI) *Server {
 // askScript is what the fake turn emits, in order.
 type askScript struct {
 	statuses  []string
+	steps     []domain.SearchStep
 	citations []domain.Citation
 	deltas    [][2]string
 
@@ -75,6 +76,11 @@ func (f *fakeAPI) Ask(ctx context.Context, notebookID, chatID, question string, 
 	s := f.script
 	for _, text := range s.statuses {
 		emit(ev.Status, text)
+	}
+	for _, step := range s.steps {
+		if ev.Step != nil {
+			ev.Step(step)
+		}
 	}
 	if len(s.citations) > 0 {
 		emitCitations(ev.Citations, s.citations)
@@ -222,12 +228,19 @@ func TestChatErrorsMapToStatuses(t *testing.T) {
 	}
 }
 
-// The frame order is the contract: progress, then the sources, then the prose. A
-// client that learned the citations after reading the answer could not have shown
-// them while it was being written.
+// The frame order is the contract: progress and the record of each search while the
+// research runs, then the sources, then the prose. A client that learned the citations
+// after reading the answer could not have shown them while it was being written.
 func TestAskStreamsFramesInOrder(t *testing.T) {
 	f := &fakeAPI{script: askScript{
-		statuses:  []string{"Starting research…", "Searching…"},
+		statuses: []string{"Starting research…", "Searching…"},
+		steps: []domain.SearchStep{{
+			Query: "what did smith measure",
+			Hits: []domain.StepHit{
+				{Chunk: 1, SourceName: "paper.pdf", Ordinal: 7, Score: 0.82},
+				{Chunk: 2, SourceName: "paper.pdf", Ordinal: 6, Score: 0.61, Neighbour: true},
+			},
+		}},
 		citations: citationsForTest(),
 		deltas:    [][2]string{{"Smith measured ", ""}, {"4.2 K [[Chunk 1]].", ""}},
 		msg: domain.Message{
@@ -250,7 +263,7 @@ func TestAskStreamsFramesInOrder(t *testing.T) {
 
 	body := rec.Body.String()
 	names := frames(t, body)
-	want := []string{"status", "status", "citations", "delta", "delta", "done"}
+	want := []string{"status", "status", "step", "citations", "delta", "delta", "done"}
 	if strings.Join(names, ",") != strings.Join(want, ",") {
 		t.Fatalf("frames = %v, want %v\n%s", names, want, body)
 	}
@@ -258,6 +271,18 @@ func TestAskStreamsFramesInOrder(t *testing.T) {
 	if pos := strings.Index(body, "event: citations"); pos < 0 ||
 		strings.Index(body, "event: delta") < pos {
 		t.Error("an answer arrived before the evidence it rests on")
+	}
+
+	// The step frame carries the search as the reader will see it later: the query
+	// as sent, and the hits with what the ranking said about them.
+	stepFrame := frameData(t, body, "step")
+	var step domain.SearchStep
+	if err := json.Unmarshal(stepFrame, &step); err != nil {
+		t.Fatal(err)
+	}
+	if step.Query != "what did smith measure" || len(step.Hits) != 2 ||
+		!step.Hits[1].Neighbour || step.Hits[0].Score != 0.82 {
+		t.Errorf("step frame = %s", stepFrame)
 	}
 
 	// The citation frame carries what the route is built from, and no absolute path.

@@ -85,6 +85,16 @@ type Reply struct {
 	// words — progress text for a turn that takes a minute of CPU inference. Empty
 	// for calls that say nothing worth reporting.
 	Status string
+
+	// Query is the sentence a search call sent to the corpus, and Found what the
+	// corpus gave back for it: the record of the research as it happened, for a
+	// caller that shows a turn's work while it runs and keeps it afterwards.
+	// Query is empty for every call that was not a search that ran — a gate
+	// refusal, nothing to search with, a terminal tool — so its presence is the
+	// marker, and Found may still be empty: a search that found nothing is a
+	// search worth reporting.
+	Query string
+	Found []retrieve.Evidence
 }
 
 // Tools are the three calls bound to one turn: one registry to mint labels in, one
@@ -200,11 +210,11 @@ func (t *Tools) Execute(ctx context.Context, call Call) (Reply, error) {
 		// that found nothing is still a search. The evaluation note is what turns a
 		// one-shot retriever into a loop.
 		t.searched = true
-		body, running, err := t.search(ctx, call.Arguments)
+		body, running, query, found, err := t.search(ctx, call.Arguments)
 		if err != nil {
 			return Reply{}, err
 		}
-		return Reply{Content: body, Status: running}, nil
+		return Reply{Content: body, Status: running, Query: query, Found: found}, nil
 
 	case ToolFinalize:
 		var a finalizeArgs
@@ -241,28 +251,36 @@ func (t *Tools) Execute(ctx context.Context, call Call) (Reply, error) {
 func textContent(s string) []llm.ContentPart { return llm.Parts(llm.TextPart(s)) }
 
 // search is recall → registration, then the tool message the model reads.
-func (t *Tools) search(ctx context.Context, rawArgs string) (body []llm.ContentPart, running string, err error) {
+//
+// query and found are the call's record for the caller's step reporting: query is
+// empty when no search ran — nothing was provided to search with — and found is
+// whatever the corpus gave back, which is nil when it gave nothing back. The pair
+// is what lets a caller report a search that found nothing as a search at all.
+func (t *Tools) search(ctx context.Context, rawArgs string) (
+	body []llm.ContentPart, running, query string, found []retrieve.Evidence, err error,
+) {
 	var a searchArgs
 	toolArguments(rawArgs, &a)
 
 	if strings.TrimSpace(a.Query) == "" {
 		// A bare refusal teaches the model nothing; the nudge names the argument,
 		// because otherwise it tends to repeat the call unchanged.
-		return textContent(noQuery), "", nil
+		return textContent(noQuery), "", "", nil, nil
 	}
 	// Echoed back to the user, so it says what is being asked rather than that
 	// something is happening.
 	running = fmt.Sprintf("Searching library for %q…", a.Query)
+	query = a.Query
 
 	evidence, err := t.retrieve.Search(ctx, t.registry, t.notebookID, a.Query, t.opts)
 	if err != nil {
 		if errors.Is(err, retrieve.ErrNoQuery) {
-			return textContent(noQuery), running, nil
+			return textContent(noQuery), running, "", nil, nil
 		}
-		return nil, running, err
+		return nil, running, query, nil, err
 	}
 	if len(evidence) == 0 {
-		return textContent(nothingFound), running, nil
+		return textContent(nothingFound), running, query, nil, nil
 	}
 
 	// The evidence is rendered by the same call that fills the answer's prompt, so
@@ -272,9 +290,9 @@ func (t *Tools) search(ctx context.Context, rawArgs string) (body []llm.ContentP
 	// record what the search thought was most useful.
 	body, err = t.retrieve.Render(evidence)
 	if err != nil {
-		return nil, running, err
+		return nil, running, query, nil, err
 	}
-	return append(body, llm.TextPart(retrieve.ChunkSeparator+evaluationNote(t.question))), running, nil
+	return append(body, llm.TextPart(retrieve.ChunkSeparator+evaluationNote(t.question))), running, query, evidence, nil
 }
 
 // ── the text half of the contract ────────────────────────────────

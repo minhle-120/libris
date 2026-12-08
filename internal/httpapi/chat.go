@@ -95,15 +95,18 @@ func (s *Server) handleListMessages(w http.ResponseWriter, r *http.Request) {
 // The frames, in the order the turn produces them:
 //
 //	event: status      {"text": "Searching…"}                 progress, never part of the answer
+//	event: step        {"query": "…", "hits": [{…}]}          once per search, while the research runs
 //	event: citations   [{…}]                                  once, before the answer streams
 //	event: delta       {"text": "…", "reasoning": "…"}        the answer arriving
 //	event: done        {message}                              the row as stored
 //	event: error       {"error": "…"}                         the turn failed
 //
-// Two things this makes deliberate. Citations arrive before the prose, so the UI can
+// Three things this makes deliberate. Citations arrive before the prose, so the UI can
 // show what an answer is resting on while it is still being written — and because
 // they are persisted first, they would have arrived even if the process died mid-
-// answer. And reasoning is a separate field on the delta: a model that thinks out loud
+// answer. A step arrives while the research is still running, carrying the same freeze
+// the row keeps, so the record of a search does not change once the answer lands.
+// And reasoning is a separate field on the delta: a model that thinks out loud
 // is worth showing as progress, and worth never mistaking for the answer.
 //
 // After the stream opens there is no status code left to set, so a failure is reported
@@ -143,6 +146,9 @@ func (s *Server) handleAsk(w http.ResponseWriter, r *http.Request) {
 	msg, askErr := s.app.Ask(ctx, r.PathValue("id"), body.ChatID, body.Question, app.AskEvents{
 		Status: func(text string) {
 			out.event("status", map[string]string{"text": text})
+		},
+		Step: func(step domain.SearchStep) {
+			out.event("step", step)
 		},
 		Citations: func(list []domain.Citation) {
 			out.event("citations", list)

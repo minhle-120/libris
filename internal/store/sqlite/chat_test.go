@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -262,6 +263,62 @@ func TestAppendAndUpdateMessage(t *testing.T) {
 
 	if err := db.UpdateMessage(ctx, row.ID+1000, domain.MessageUpdate{}); !errors.Is(err, ErrNotFound) {
 		t.Errorf("UpdateMessage unknown id = %v, want ErrNotFound", err)
+	}
+}
+
+// The record of a turn's searches is stored with the row and read back by the
+// queries that list messages — the deep dive opens days later, like the citations
+// beside it — while the history projection a prompt is built from never carries it.
+func TestStepsSurviveTheRoundTrip(t *testing.T) {
+	ctx := context.Background()
+	db := openDB(t)
+	n := notebook(t, db, "A")
+	c := chatIn(t, db, n, "q")
+
+	user, err := db.AppendMessage(ctx, domain.Message{ChatID: c.ID, Role: domain.RoleUser, Content: "q"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	steps := []domain.SearchStep{{
+		Query: "coastal erosion",
+		Hits: []domain.StepHit{
+			{Chunk: 2, SourceName: "paper.pdf", Ordinal: 5, Score: 0.82},
+			{Chunk: 1, SourceName: "paper.pdf", Ordinal: 4, Score: 0.74, Neighbour: true},
+		},
+	}}
+	row, err := db.AppendMessage(ctx, domain.Message{ChatID: c.ID, Role: domain.RoleAssistant, Steps: steps})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := db.GetMessage(ctx, row.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got.Steps, steps) {
+		t.Errorf("steps read back = %+v, want %+v", got.Steps, steps)
+	}
+
+	list, err := db.ListMessages(ctx, c.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(list[1].Steps, steps) {
+		t.Errorf("listed steps = %+v, want %+v", list[1].Steps, steps)
+	}
+	// A row that never searched reads back as no record, not a failure.
+	if len(list[0].Steps) != 0 || user.ID == 0 {
+		t.Errorf("the question's row carries %d steps, want none", len(list[0].Steps))
+	}
+
+	hist, err := db.RecentMessages(ctx, c.ID, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range hist {
+		if len(m.Steps) != 0 {
+			t.Errorf("history carried %d steps for message %d: a prompt is built from prose", len(m.Steps), m.ID)
+		}
 	}
 }
 

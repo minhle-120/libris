@@ -25,6 +25,7 @@ import type {
   Message,
   Notebook,
   Panel,
+  SearchStep,
   Segment,
   SetupView,
   Source,
@@ -41,6 +42,9 @@ export type Live = {
   thinkingOpen: boolean;
   answer: string;
   citations: Citation[];
+  /** The searches as they run, accumulated for the deep dive under the answer. Each one
+   *  arrives whole; nothing here reorders or edits them — the row keeps the same freeze. */
+  steps: SearchStep[];
   /** The stream is open. Off once the row comes down, so the caret stops. */
   streaming: boolean;
 };
@@ -778,6 +782,7 @@ export async function ask(question: string) {
     thinkingOpen: false,
     answer: '',
     citations: [],
+    steps: [],
     streaming: true
   };
   app.turns[key] = turn;
@@ -801,6 +806,9 @@ export async function ask(question: string) {
         // accumulating, so coming back mid-sentence finds the answer where they left it.
         onStatus: (text) => {
           if (app.turns[key] === live) live.status = text;
+        },
+        onStep: (step) => {
+          if (app.turns[key] === live) live.steps.push(step);
         },
         onCitations: (citations) => {
           if (app.turns[key] === live) live.citations = citations;

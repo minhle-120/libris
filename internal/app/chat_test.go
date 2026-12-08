@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -12,6 +13,7 @@ import (
 
 	"libris/internal/domain"
 	"libris/internal/llm"
+	"libris/internal/retrieve"
 	"libris/internal/store/sqlite"
 )
 
@@ -402,6 +404,86 @@ func TestAskAnswersFromEvidence(t *testing.T) {
 	}
 	if !strings.Contains(prompt, "What did Smith measure?") {
 		t.Error("synthesis prompt does not end with the question")
+	}
+}
+
+// The record of the research — each search's query and what came back for it — is
+// streamed while the turn runs and frozen into the row beside its citations, so a
+// deep dive opens days later exactly as the turn ran. What the stream carried and
+// what the row kept are one freeze: they cannot disagree.
+func TestAskRecordsTheResearchItRan(t *testing.T) {
+	svc, db, _ := askWiring(t,
+		toolReply("c1", "query_knowledge_base", `{"query":"what did smith measure"}`),
+		toolReply("c2", "finalize_research_response", `{"indices":[1]}`),
+	)
+	nb := notebookID(t, svc)
+	seedReady(t, db, nb, "sha-a", "Smith measured 4.2 K.", "An unrelated page.")
+
+	var streamed []domain.SearchStep
+	msg, err := svc.Ask(context.Background(), nb, "", "What did Smith measure?", AskEvents{
+		Step: func(s domain.SearchStep) { streamed = append(streamed, s) },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(streamed) != 1 || streamed[0].Query != "what did smith measure" {
+		t.Fatalf("streamed steps = %+v, want the one search with its query as sent", streamed)
+	}
+	if len(streamed[0].Hits) != 2 {
+		t.Fatalf("the search reported %d hits, want both chunks it found", len(streamed[0].Hits))
+	}
+	for _, h := range streamed[0].Hits {
+		if h.SourceName != "paper.pdf" || h.Chunk < 1 {
+			t.Errorf("hit = %+v, want a labelled chunk of the seeded source", h)
+		}
+	}
+
+	// The row keeps the same record the stream carried — msg is the stored row read
+	// back, not a reconstruction of what was written.
+	if !reflect.DeepEqual(msg.Steps, streamed) {
+		t.Errorf("stored steps = %+v, want what was streamed: %+v", msg.Steps, streamed)
+	}
+	list := rows(t, db, msg.ChatID)
+	if len(list) != 2 || !reflect.DeepEqual(list[1].Steps, streamed) {
+		t.Errorf("listing lost the record: %+v", list)
+	}
+	if len(list[0].Steps) != 0 {
+		t.Error("the question's row carries a research record")
+	}
+}
+
+// The freeze orders hits for the reader rather than for the model: evidence travels
+// in document order because that is what the synthesiser reads, and a hit list reads
+// as a ranking. Ties keep the order they arrived in.
+func TestStepsForOrdersBestMatchFirst(t *testing.T) {
+	hits := []retrieve.Evidence{
+		{Index: 1, SourceName: "a.pdf", Score: 0.5, Segment: domain.Segment{Ordinal: 3}},
+		{Index: 2, SourceName: "a.pdf", Score: 0.9, Neighbour: true, Segment: domain.Segment{Ordinal: 4}},
+		{Index: 3, SourceName: "b.pdf", Score: 0.9, Segment: domain.Segment{Ordinal: 0}},
+	}
+
+	step := stepsFor("coastal erosion", hits)
+	if step.Query != "coastal erosion" {
+		t.Errorf("query = %q, want the one as sent", step.Query)
+	}
+	want := []int{2, 3, 1}
+	var got []int
+	for _, h := range step.Hits {
+		got = append(got, h.Chunk)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("chunks = %v, want best match first and the tie in document order", got)
+	}
+	if !step.Hits[0].Neighbour || step.Hits[2].Neighbour {
+		t.Error("the neighbour flag did not survive the freeze")
+	}
+
+	// A search that found nothing still carries its query: "looked here, empty" is
+	// half of why a turn answers what it does.
+	empty := stepsFor("holderness surveys", nil)
+	if empty.Query != "holderness surveys" || len(empty.Hits) != 0 {
+		t.Errorf("empty step = %+v, want the query and no hits", empty)
 	}
 }
 

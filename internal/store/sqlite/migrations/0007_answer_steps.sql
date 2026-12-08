@@ -1,0 +1,23 @@
+-- The research a turn ran, recorded as the reader sees it: each search's query and
+-- the chunks that search brought back — the label the turn minted for it, its source,
+-- its place in the document, how strongly it matched, and whether it came along by
+-- position rather than by rank. Stored so an answer's deep dive opens days later,
+-- when the loop, the registry and the model have all been forgotten.
+--
+-- Numbered 0007 and not 0005 because versions 5 and 6 are reserved in
+-- schema_migrations by markers that live in Go rather than in files: the legacy-audio
+-- purge (purge.go) and the stopped-status rebuild (stopped_status.go). A file claiming
+-- either number would impersonate its marker — the purge would read this migration as
+-- "already done" and skip forever.
+--
+-- Frozen like `citations`, for the same reason: a record of what was looked at, not
+-- a handle into the live corpus. A hit carries no chunk text and no position claim
+-- a re-ingest could make wrong — the quote belongs to citations, which exist to be
+-- opened; a hit row exists to say how the looking went.
+--
+-- It is not knowledge either: nothing here reaches a later turn's prompt, for the
+-- same argument as `trace_json` and `reasoning` — a model assembling the next answer
+-- is given prose and nothing else, and pasted-back research would let an answer
+-- repeat a conclusion the library never established. Same reason historySelect does
+-- not carry the column.
+ALTER TABLE messages ADD COLUMN steps_json TEXT NOT NULL DEFAULT '';

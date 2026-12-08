@@ -467,6 +467,11 @@ func TestSearchWithoutQueryIsAnsweredInText(t *testing.T) {
 		if !strings.Contains(spoken(reply), ToolSearch) {
 			t.Errorf("%s → %q: a refusal that does not name the tool invites the same call again", args, spoken(reply))
 		}
+		// No search ran, so the call carries no record of one: Query is what marks
+		// a reported search, and an empty query must not mark anything.
+		if reply.Query != "" {
+			t.Errorf("%s → recorded as searching %q, want no record", args, reply.Query)
+		}
 	}
 	if corpus.calls != 0 {
 		t.Errorf("%d searches ran with no query", corpus.calls)
@@ -490,6 +495,12 @@ func TestAnEmptySearchNudges(t *testing.T) {
 	}
 	if !strings.Contains(spoken(reply), "No relevant information") || !strings.Contains(spoken(reply), ToolNoInfo) {
 		t.Errorf("got %q, want the nudge toward refining or giving up", spoken(reply))
+	}
+	// A search that found nothing still ran, and the record says so: the query is
+	// carried with no hits behind it, which is what lets a caller report "looked
+	// here, empty" instead of staying silent.
+	if reply.Query != "quantum tunnelling" || len(reply.Found) != 0 {
+		t.Errorf("record = %q with %d hits, want the query and nothing else", reply.Query, len(reply.Found))
 	}
 }
 

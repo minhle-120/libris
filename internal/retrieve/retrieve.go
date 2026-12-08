@@ -143,6 +143,13 @@ type Evidence struct {
 	Segment    domain.Segment
 	SourceName string // the source's display name, for labels and for citations
 	Score      float64
+
+	// Neighbour marks a chunk that came along by position — beside a match rather
+	// than itself one. Its Score is then the seed's, borrowed because nothing
+	// compared it to the query; the flag is what keeps the borrowed number from
+	// reading as a measurement. Set by Search, which is the only place that knows
+	// which candidates earned their place by ranking.
+	Neighbour bool
 }
 
 // Search runs recall, hangs each hit's neighbours off it, and returns everything the
@@ -200,6 +207,14 @@ func (r *Retriever) Search(
 	// what makes the two numbers mean separate things: TopK is the budget for what the
 	// ranking earned, Neighbours is context paid for by position. Cut afterwards and a
 	// wide radius would simply be a way of asking for fewer real hits.
+	//
+	// Which candidates earned their place by ranking is recorded before around runs:
+	// afterwards the two are one list in document order, and the record a reader is
+	// shown says which hits the search matched and which came along by position.
+	seeds := make(map[string]bool, len(cands))
+	for _, s := range cands {
+		seeds[key(s)] = true
+	}
 	cands, err = r.around(ctx, notebookID, reg, cands, opts.Neighbours)
 	if err != nil {
 		return nil, err
@@ -208,7 +223,16 @@ func (r *Retriever) Search(
 	// Registered in document order, so the numbers the model is shown ascend in the
 	// order it reads. A search's labels therefore say where a chunk sits next to its
 	// neighbours rather than how well it matched — see register.
-	return r.register(reg, orderHits(cands)), nil
+	ordered := orderHits(cands)
+	evidence := r.register(reg, ordered)
+	// register hands back one evidence per hit in the order they went in, so the
+	// flag lands on the row it belongs to without a second lookup.
+	for i, h := range ordered {
+		if !seeds[key(h)] {
+			evidence[i].Neighbour = true
+		}
+	}
+	return evidence, nil
 }
 
 // around fetches and filters every seed's neighbours.

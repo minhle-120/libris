@@ -104,20 +104,21 @@ func scanChat(row rowScanner) (domain.Chat, error) {
 // The columns every message query reads, in the order messages() scans them.
 const messageColumns = `id, chat_id, role, content, status, created_at, citations`
 
-// messageSelect is the reading projection for a reader: the prose, the citations, and
-// the thinking behind the prose, which is what the answer's disclosure opens. Like
-// trace_json, a transcript per row would be dead weight in a query that will not use
-// it — but this one is used, every time a chat is opened.
+// messageSelect is the reading projection for a reader: the prose, the citations, the
+// thinking behind the prose, and the record of the searches that gathered them —
+// which is what the answer's two disclosures open. Like trace_json, a transcript per
+// row would be dead weight in a query that will not use it — but these are used,
+// every time a chat is opened.
 const messageSelect = `
-	SELECT ` + messageColumns + `, reasoning, reasoning_ms
+	SELECT ` + messageColumns + `, reasoning, reasoning_ms, steps_json
 	  FROM messages`
 
-// historySelect is the projection a prompt is built from. Its last two columns are
+// historySelect is the projection a prompt is built from. Its last three columns are
 // literals, not columns: a model assembling the next answer is given prose and
-// nothing else, so the reasoning a previous turn thought with is read as ” and 0 and
-// cannot reach it by accident. Same reason trace_json is never selected.
+// nothing else, so the reasoning a previous turn thought with reads as ”, 0 and ”
+// and cannot reach it by accident. Same reason trace_json is never selected.
 const historySelect = `
-	SELECT ` + messageColumns + `, '', 0
+	SELECT ` + messageColumns + `, '', 0, ''
 	  FROM messages`
 
 // AppendMessage writes one turn and returns it with its id. Content is often empty
@@ -130,15 +131,19 @@ func (db *DB) AppendMessage(ctx context.Context, m domain.Message) (domain.Messa
 	if err != nil {
 		return domain.Message{}, fmt.Errorf("store: encode citations: %w", err)
 	}
+	steps, err := json.Marshal(m.Steps)
+	if err != nil {
+		return domain.Message{}, fmt.Errorf("store: encode steps: %w", err)
+	}
 
 	at := now()
 	// exclude_from_history is written 0 here and set by UpdateMessage. One place
 	// decides it — whoever finishes a turn, while it still knows why — rather than
 	// the insert re-deriving it from a status that is not final yet.
 	res, err := db.sql.ExecContext(ctx,
-		`INSERT INTO messages (chat_id, role, content, citations, status, created_at, exclude_from_history)
-		 VALUES (?, ?, ?, ?, ?, ?, 0)`,
-		m.ChatID, string(m.Role), m.Content, string(citations), string(m.Status), at)
+		`INSERT INTO messages (chat_id, role, content, citations, status, created_at, exclude_from_history, steps_json)
+		 VALUES (?, ?, ?, ?, ?, ?, 0, ?)`,
+		m.ChatID, string(m.Role), m.Content, string(citations), string(m.Status), at, string(steps))
 	if err != nil {
 		return domain.Message{}, fmt.Errorf("store: append message: %w", err)
 	}
@@ -271,9 +276,10 @@ func (db *DB) messages(ctx context.Context, query string, args ...any) ([]domain
 			role      string
 			status    string
 			citations string
+			steps     string
 		)
 		if err := rows.Scan(&m.ID, &m.ChatID, &role, &m.Content, &status, &m.CreatedAt, &citations,
-			&m.Reasoning, &m.ReasoningMS); err != nil {
+			&m.Reasoning, &m.ReasoningMS, &steps); err != nil {
 			return nil, fmt.Errorf("store: scan message: %w", err)
 		}
 		m.Role, m.Status = domain.Role(role), domain.MessageStatus(status)
@@ -284,6 +290,14 @@ func (db *DB) messages(ctx context.Context, query string, args ...any) ([]domain
 		if citations != "" && citations != "null" {
 			if err := json.Unmarshal([]byte(citations), &m.Citations); err != nil {
 				return nil, fmt.Errorf("store: decode citations for message %d: %w", m.ID, err)
+			}
+		}
+		// The same two encodings, and the history projection's empty literal, mean
+		// "no record": a turn that never searched — or one this query was never
+		// meant to show research for — reads as no steps rather than a failure.
+		if steps != "" && steps != "null" {
+			if err := json.Unmarshal([]byte(steps), &m.Steps); err != nil {
+				return nil, fmt.Errorf("store: decode steps for message %d: %w", m.ID, err)
 			}
 		}
 		out = append(out, m)

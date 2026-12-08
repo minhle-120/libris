@@ -388,6 +388,31 @@ func TestSearchBringsTheChunksBesideEachHit(t *testing.T) {
 	}
 }
 
+// The record a reader is shown says which chunks the ranking matched and which came
+// along by position: the flag is what keeps a neighbour's borrowed score from reading
+// as a measurement of its own.
+func TestSearchMarksWhatCameAlongByPosition(t *testing.T) {
+	seed := textHit("doc", 5, "the answer")
+	seed.Score = 0.9
+	corpus := &fakeCorpus{
+		hits:       []domain.Hit{seed},
+		neighbours: []domain.Hit{textHit("doc", 4, "before"), textHit("doc", 6, "after")},
+	}
+
+	got, err := newRetriever(corpus, &fakeEmbed{}, nil).Search(
+		context.Background(), NewRegistry(), "nb", "kw", Options{TopK: 1, Neighbours: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, e := range got {
+		want := e.Segment.Ordinal != 5
+		if e.Neighbour != want {
+			t.Errorf("%s neighbour=%v, want %v", e.Segment.ID, e.Neighbour, want)
+		}
+	}
+}
+
 // The interior of a run of adjacent seeds is reached from both sides and paid for once.
 // Five seeds in one unbroken line is seven chunks, not fifteen — which is the difference
 // between counting neighbours per seed and pretending they do not overlap.

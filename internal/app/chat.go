@@ -8,10 +8,12 @@ package app
 // citation in a user's history still opens something a month later.
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -61,12 +63,15 @@ type ModelsFor func(config.Config) (Models, error)
 // AskEvents is how a question reports progress while it runs. Every callback is
 // optional, and every one is called from the goroutine running Ask.
 //
-// The three are not interchangeable. Status is a sentence for a spinner; it is
-// never part of the answer and never persisted. Citations fires once, before the
-// answer streams, so the UI can draw the sources a turn rests on while the prose is
-// still arriving. Delta is the answer arriving.
+// The callbacks are not interchangeable. Status is a sentence for a spinner; it is
+// never part of the answer and never persisted. Step fires once per search as the
+// research runs, with the query and what the corpus gave back for it — the record a
+// deep dive is drawn from, and the same record the turn's row keeps. Citations fires
+// once, before the answer streams, so the UI can draw the sources a turn rests on
+// while the prose is still arriving. Delta is the answer arriving.
 type AskEvents struct {
 	Status    func(text string)
+	Step      func(domain.SearchStep)
 	Citations func([]domain.Citation)
 	Delta     func(text, reasoning string)
 }
@@ -74,6 +79,12 @@ type AskEvents struct {
 func (e AskEvents) status(text string) {
 	if e.Status != nil {
 		e.Status(text)
+	}
+}
+
+func (e AskEvents) step(step domain.SearchStep) {
+	if e.Step != nil {
+		e.Step(step)
 	}
 }
 
@@ -122,7 +133,8 @@ func (s *Service) makeRoomForChat(ctx context.Context) {
 //  1. the conversation is read, then the user's message is stored, so a question
 //     cannot be lost and cannot appear inside its own history;
 //  2. the research turn runs and chooses its evidence;
-//  3. the assistant row is stored *with its citations* before the answer streams;
+//  3. the assistant row is stored *with its citations and the record of its searches*
+//     before the answer streams;
 //  4. the answer streams, then the row is finished with its text and trace.
 //
 // Step 3 before step 4 is not tidiness. A citation is a claim about what a chunk
@@ -183,7 +195,18 @@ func (s *Service) Ask(ctx context.Context, notebookID, chatID, question string, 
 	s.makeRoomForChat(ctx)
 
 	retriever := retrieve.New(s.search, models.Probe, retrieve.FileAssets{}, models.Caps)
-	research := chat.NewResearch(models.Chat, retriever, chatConfig(cfg, models), ev.status)
+
+	// One closure feeds both audiences: the record accumulates for the row written
+	// when the turn ends, and streams to whoever is watching while it runs. A live
+	// report and a stored record built from one freeze cannot disagree about what
+	// was searched.
+	var steps []domain.SearchStep
+	recordSearch := func(query string, hits []retrieve.Evidence) {
+		step := stepsFor(query, hits)
+		steps = append(steps, step)
+		ev.step(step)
+	}
+	research := chat.NewResearch(models.Chat, retriever, chatConfig(cfg, models), ev.status, recordSearch)
 
 	res, err := research.Ask(ctx, notebookID, question, chat.ResearchHistory(past, cfg.HistoryMessages))
 	if err != nil {
@@ -194,9 +217,10 @@ func (s *Service) Ask(ctx context.Context, notebookID, chatID, question string, 
 
 	citations := citationsFor(res.Evidence)
 
-	// (3) Evidence is on disk before a word of the answer exists.
+	// (3) Evidence and the record of finding it are on disk before a word of the
+	// answer exists.
 	assistant, err := s.chats.AppendMessage(ctx, domain.Message{
-		ChatID: c.ID, Role: domain.RoleAssistant, Citations: citations,
+		ChatID: c.ID, Role: domain.RoleAssistant, Citations: citations, Steps: steps,
 	})
 	if err != nil {
 		return domain.Message{}, err
@@ -484,6 +508,33 @@ func citationsFor(evidence []retrieve.Evidence) []domain.Citation {
 		out = append(out, domain.CitationFrom(e.Index, e.SourceName, e.Segment))
 	}
 	return out
+}
+
+// stepsFor freezes one search into the record a reader is shown: the query as the
+// model sent it — not a paraphrase of it, because the query *is* the research — and
+// the hits best-match first. The order is the reader's rather than the loop's:
+// evidence travels in document order because that is what the model reads, and a
+// hit list reads as a ranking. The sort is stable, so ties — a neighbour carrying
+// its seed's borrowed score — stay in the document order they arrived in.
+func stepsFor(query string, hits []retrieve.Evidence) domain.SearchStep {
+	step := domain.SearchStep{Query: query}
+	if len(hits) == 0 {
+		return step
+	}
+	step.Hits = make([]domain.StepHit, 0, len(hits))
+	for _, h := range hits {
+		step.Hits = append(step.Hits, domain.StepHit{
+			Chunk:      h.Index,
+			SourceName: h.SourceName,
+			Ordinal:    h.Segment.Ordinal,
+			Score:      h.Score,
+			Neighbour:  h.Neighbour,
+		})
+	}
+	slices.SortStableFunc(step.Hits, func(a, b domain.StepHit) int {
+		return cmp.Compare(b.Score, a.Score)
+	})
+	return step
 }
 
 // traceJSON encodes a turn's research transcript for the row. It is written and

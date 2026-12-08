@@ -257,6 +257,55 @@ const code = await withBrowser({ port: cdpPort, app, profile: '/tmp/libris-ask-p
     () => JSON.stringify(hoverInline)
   );
 
+  // ── what the research record shows ────────────────────────
+  // The deep dive is the turn's own record, and opening it on the saved row proves both
+  // halves of the pipe: the row kept what the stream carried, and the UI draws it. The
+  // click is the honest drive — it is a button like any other, and what is under test is
+  // what opens, not where on the screen it was.
+  await ui.eval(`
+    const turns = [...document.querySelectorAll('.turn.assistant')];
+    turns[turns.length - 1]?.querySelector('.research .row')?.click();
+  `);
+  const deepDive = await ui.until(`
+    const turns = [...document.querySelectorAll('.turn.assistant')];
+    const turn = turns[turns.length - 1];
+    const root = turn?.querySelector('.research');
+    if (!root?.classList.contains('open')) return null;
+    const panel = root.querySelector('.panel');
+    return {
+      label: root.querySelector('.row .label')?.textContent ?? '',
+      queries: [...panel.querySelectorAll('.step .query')].map((q) => q.textContent.replace(/^\\d+/, '').trim()),
+      hits: [...panel.querySelectorAll('.hit')].map((h) => ({
+        score: h.querySelector('.score')?.textContent ?? '',
+        where: h.querySelector('.where')?.textContent ?? '',
+        bar: h.querySelector('.fill')?.getAttribute('style') ?? ''
+      })),
+      final: panel.querySelector('.final')?.textContent ?? ''
+    };
+  `);
+  checks.check(
+    'the answer opens into the research that produced it',
+    /how this was answered · 1 search/.test(deepDive?.label ?? ''),
+    () => JSON.stringify(deepDive?.label)
+  );
+  checks.check(
+    'the record shows the query as sent and what came back for it',
+    (deepDive?.queries[0] ?? '').includes('What does the paper measure?') && (deepDive?.hits.length ?? 0) > 0,
+    () => JSON.stringify(deepDive)
+  );
+  checks.check(
+    'each hit carries its match strength and where it came from',
+    /^\d\.\d\d$/.test(deepDive?.hits[0]?.score ?? '') &&
+      (deepDive?.hits[0]?.where ?? '').length > 0 &&
+      /width: \d+%/.test(deepDive?.hits[0]?.bar ?? ''),
+    () => JSON.stringify(deepDive?.hits[0])
+  );
+  checks.check(
+    'the record ends at what the answer cited',
+    /answered from Chunk/.test(deepDive?.final ?? ''),
+    () => deepDive?.final
+  );
+
   // ── the two calls the turn is made of ──────────────────────────
   const wire = await stats();
   checks.check('the turn made a research call and a synthesis call', wire.chatRequests >= 2, () => JSON.stringify(wire));
