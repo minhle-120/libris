@@ -24,7 +24,6 @@ import type {
   Citation,
   Message,
   Notebook,
-  Panel,
   SearchStep,
   Segment,
   SetupView,
@@ -86,7 +85,6 @@ export const app = $state({
   /** The one new-notebook dialog. Two of them would mean two answers to `dialog.new-notebook`. */
   newNotebook: false,
 
-  panel: 'sources' as Panel,
   /** The source whose chunks are open in the panel, and the chunk a citation pointed at. */
   viewer: null as string | null,
   viewerError: '',
@@ -320,7 +318,6 @@ export async function openNotebook(id: string) {
   app.chats = chats;
   app.sources = sortSources(sources);
   app.chatId = chats[0]?.id ?? null;
-  app.panel = 'sources';
   pollSources();
   if (app.chatId) void loadMessages(app.chatId);
 }
@@ -599,7 +596,6 @@ let viewerSeq = 0;
 
 export async function openViewer(sourceId: string) {
   const seq = ++viewerSeq;
-  app.panel = 'sources';
   app.viewer = sourceId;
   app.viewerError = '';
   // Opening the viewer forces the panel open even if it was shut.
@@ -680,12 +676,6 @@ export function closeViewer() {
  */
 export function openCitation(c: Citation) {
   window.open(api.citationURL(c), "libris-document");
-}
-
-export function setPanel(p: Panel) {
-  app.panel = p;
-  if (p === 'sources') return;
-  app.viewer = null;
 }
 
 // ── asking ────────────────────────────────────────────────────────

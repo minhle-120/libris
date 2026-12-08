@@ -409,7 +409,6 @@ const code = await withBrowser({ port: cdpPort, app, profile: '/tmp/libris-ask-p
   // detour: a reader who went to look at how a file was cut comes back to the same
   // answer, header unmoved.
   const crumbsBefore = await ui.crumbs();
-  await ui.eval(`document.querySelector('[aria-label="Panel"] [role="tab"]').click(); return true;`);
   await ui.eval(`document.querySelector('button[title="See how this source was chunked"]').click(); return true;`);
   // The viewer is on screen before its chunks are — the heading renders from the
   // source, the list arrives a fetch later. Measuring any earlier reports a working
@@ -513,10 +512,15 @@ const code = await withBrowser({ port: cdpPort, app, profile: '/tmp/libris-ask-p
 
   // The thought overflows its panel, so following is observable: pinned at the bottom is
   // the newest line arriving in view rather than below the fold of the panel itself.
+  // Overflow grows a wrapped line (~18px) at a time, and the stick rule counts being
+  // within 48px of the bottom as still watching — so the wait runs until the overflow
+  // clears that rule by a few lines. A pin of 2px would prove the panel moved once,
+  // not that it stays; over > 60 makes the assertion see following, not a wobble.
   const followed = await ui.until(
     `
     const box = document.querySelector('.turn.live .think .scroll');
-    if (!box || box.scrollHeight <= box.clientHeight) return null;
+    if (!box) return null;
+    if (box.scrollHeight - box.clientHeight <= 60) return null;
     return { top: box.scrollTop, gap: box.scrollHeight - box.scrollTop - box.clientHeight };
     `,
     300,
@@ -524,14 +528,16 @@ const code = await withBrowser({ port: cdpPort, app, profile: '/tmp/libris-ask-p
   );
   checks.check(
     'the thinking follows its own stream',
-    followed && followed.top > 0 && followed.gap < 48,
+    followed && followed.top > 60 && followed.gap < 48,
     () => JSON.stringify(followed)
   );
 
   // A wheel up is heard the moment it arrives, before any later fragment could pin the
-  // panel back. The position change stands in for the gesture's effect — what is under
+  // panel back. The reset to the top stands in for the gesture's effect — what is under
   // test is that no fragment pulls the reader back down, not pointer physics; the hover
-  // checks drive synthetic boundary events the same way.
+  // checks drive synthetic boundary events the same way. It only means "left the bottom"
+  // because the overflow above already clears the 48px rule: at a smaller overflow the
+  // top would still count as near-bottom, and following would rightly resume.
   const held = await ui.eval(`
     const box = document.querySelector('.turn.live .think .scroll');
     if (!box) return null;

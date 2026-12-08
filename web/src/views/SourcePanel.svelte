@@ -8,7 +8,6 @@
     resume,
     stop,
     setOpen,
-    setPanel,
     setWidth,
     SIDE,
     uploadFiles
@@ -43,8 +42,8 @@
   }
 
   /**
-   * The right column: what is inside it is chosen by the segmented switcher at its top, because
-   * the breadcrumb names the conversation, not the panel. The whole body is the drop target.
+   * The right column: this notebook's sources, and the chunk viewer opened from one of them.
+   * The breadcrumb names the conversation, not the panel. The whole body is the drop target.
    */
   const open = $derived(app.sideOpen);
   const width = $derived(app.sideOpen ? app.sideW : SIDE.rail);
@@ -121,34 +120,11 @@
   class:closed={!open}
   class:pending={folding}
   style="width: {width}px"
-  aria-label="Sources and activity"
+  aria-label="Sources"
 >
   {#if open}
-    <div class="seg" role="tablist" aria-label="Panel">
-      <button
-        class="seg-btn"
-        role="tab"
-        tabindex="0"
-        aria-selected={app.panel === 'sources'}
-        onclick={() => setPanel('sources')}
-      >
-        Sources{#if sources.length}<span class="count">{' '}{sources.length}</span>{/if}
-      </button>
-      <button
-        class="seg-btn"
-        role="tab"
-        tabindex="0"
-        aria-selected={app.panel === 'activity'}
-        onclick={() => setPanel('activity')}
-      >
-        Activity{#if running}<span class="dot pulse" title="Work in progress"></span>{/if}
-      </button>
-    </div>
-
     {#if app.viewer}
       <ChunkViewer sourceId={app.viewer} />
-    {:else if app.panel === 'activity'}
-      <Empty icon="clock" title="Nothing recorded yet" body="Libris does not keep a log of what it has done." />
     {:else}
       <div class="tools">
         <div class="filter">
@@ -419,46 +395,6 @@
     min-height: 0;
     background: var(--chrome);
     border-left: 1px solid var(--border);
-  }
-
-  .seg {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    height: 34px;
-    flex: none;
-    padding: 0 4px 0 8px;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .seg-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    height: 24px;
-    padding: 0 9px;
-    border: 0;
-    border-radius: var(--r);
-    background: none;
-    color: var(--muted);
-    font-size: var(--fs-sm);
-    font-weight: 500;
-  }
-
-  .seg-btn:hover {
-    background: var(--hover);
-    color: var(--text);
-  }
-
-  .seg-btn[aria-selected='true'] {
-    background: var(--raised);
-    color: var(--text);
-    box-shadow: inset 0 0 0 1px var(--border);
-  }
-
-  .seg :global(.count) {
-    background: none;
-    padding: 0;
   }
 
   /* Held at the floor of a drag: the handle keeps travelling and the column fades, so the fold

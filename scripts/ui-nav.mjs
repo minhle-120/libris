@@ -565,17 +565,12 @@ const code = await withBrowser(
       crumbs0.join(" / "),
     );
     // Sources is open on the right and the header says nothing about it: a view you
-    // open beside the chat is not a place you are, and the segment control already
-    // says which one is showing.
+    // open beside the chat is not a place you are. The panel has one view now, so the
+    // drop zone is all the proof this check needs.
     checks.check(
       "the open panel is not a breadcrumb level",
       crumbs0.length === 2 &&
-        (
-          await ui.eval(`
-          return document.querySelector('.sidepanel .seg-btn[aria-selected="true"]')
-            ?.textContent.trim();
-        `)
-        )?.startsWith("Sources"),
+        (await ui.eval(`return !!document.querySelector('.sidepanel .dropzone')`)) === true,
       JSON.stringify(crumbs0),
     );
     checks.check(
@@ -585,49 +580,10 @@ const code = await withBrowser(
       )) === false,
     );
 
-    // ── the panel: Sources and Activity share one place ──────────
-    const segment = (label) =>
-      ui.eval(`
-      const b = [...document.querySelectorAll('.sidepanel .seg-btn')]
-        .find((x) => x.textContent.trim().startsWith(${JSON.stringify(label)}));
-      if (!b) throw new Error('no ' + ${JSON.stringify(label)} + ' segment');
-      b.click();
-      return true;
-    `);
     const crumbs = () =>
       ui.eval(`
       return [...document.querySelectorAll('.crumbs .crumb')].map((x) => x.textContent.trim());
     `);
-
-    const tab = () =>
-      ui.eval(`
-      return document.querySelector('.sidepanel .seg-btn[aria-selected="true"]')
-        ?.textContent.trim().replace(/\\s+\\d+$/, '');
-    `);
-
-    await segment("Activity");
-    checks.check(
-      "Activity is a view inside the panel, and the breadcrumb ignores it",
-      (await ui.until(`return document.querySelector('.sidepanel .empty h2')?.textContent === 'Nothing recorded yet'
-        ? true : null;`)) === true &&
-        (await tab()) === "Activity" &&
-        (await crumbs()).join(" / ") === "libris / Renamed Notes",
-      `${await tab()} · ${(await crumbs()).join(" / ")}`,
-    );
-    checks.check(
-      "Activity says what is missing rather than showing a stub",
-      (await ui.eval(
-        `return document.querySelector('.sidepanel .empty h2')?.textContent`,
-      )) === "Nothing recorded yet",
-    );
-
-    await segment("Sources");
-    checks.check(
-      "Sources comes back with its list",
-      (await ui.until(`return document.querySelector('.sidepanel .dropzone') && document.querySelector('.sidepanel .seg-btn[aria-selected="true"]')?.textContent.trim().startsWith('Sources')
-        ? true
-        : null;`)) === true,
-    );
 
     // The panel is the second resizable column, so it drags and stores the width
     // exactly the way the notebook list on the left does.
@@ -674,7 +630,7 @@ const code = await withBrowser(
     // is wide enough to be worth leaving open.
     await dragSeam(".sidepanel .resizer", -420);
     const reopenedPanel = await ui.until(
-      `return document.querySelector('.sidepanel .seg') ? Math.round(document.querySelector('.sidepanel').getBoundingClientRect().width) : null`,
+      `return document.querySelector('.sidepanel:not(.closed)') ? Math.round(document.querySelector('.sidepanel').getBoundingClientRect().width) : null`,
     );
     checks.check(
       "the panel follows the cursor out of its rail, and stays at the width under it",
