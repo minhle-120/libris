@@ -58,13 +58,21 @@ func Open(path string) (*DB, error) {
 		}
 	}
 
+	// busy_timeout bounds how long a writer waits for SQLite's single write lock
+	// before answering "database is locked". Who waits on whom: a delete or a
+	// status update landing while an ingest's bulk segment transaction is open,
+	// which on slow hardware can run for many seconds. Five seconds turned that
+	// routine overlap into a failed action; thirty is beyond any legitimate write
+	// measured, yet still bounded, so a real wedge — a second process on the file,
+	// a stuck transaction — surfaces as an error rather than a hang.
 	raw, err := sql.Open("sqlite3", "file:"+path+
-		"?_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)&_pragma=journal_mode(WAL)")
+		"?_pragma=busy_timeout(30000)&_pragma=foreign_keys(1)&_pragma=journal_mode(WAL)")
 	if err != nil {
 		return nil, fmt.Errorf("store: open %s: %w", path, err)
 	}
-	// One writer at a time keeps SQLITE_BUSY off the table for the writes we
-	// actually make; readers still run concurrently under WAL.
+	// SQLite admits one writer at a time whatever the pool's size; busy_timeout
+	// above bounds how long a contending write waits before failing, and readers
+	// run concurrently with it under WAL.
 	//
 	// The pool is sized from the machine rather than fixed because a sharded scan
 	// holds one connection per shard: a pool smaller than the fan-out makes the

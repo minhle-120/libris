@@ -80,16 +80,27 @@ func (db *DB) PutSegments(ctx context.Context, sourceID string, segments []domai
 	if _, err := tx.ExecContext(ctx, `DELETE FROM segments WHERE source_id = ?`, sourceID); err != nil {
 		return fmt.Errorf("store: clear segments: %w", err)
 	}
+	// Prepared once for the batch rather than per row: re-parsing the statement
+	// for every chunk doubled this transaction's duration on a 100k-chunk source.
+	// The duration matters beyond speed — it is the window in which every other
+	// writer waits on SQLite's single write lock, and past busy_timeout that wait
+	// ends in "database is locked" rather than a commit.
+	stmt, err := tx.PrepareContext(ctx,
+		`INSERT INTO segments
+			(id, source_id, doc_id, kind, ordinal, text,
+			    page, page_end, char_start, char_end, t0, t1, asset_id)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+	if err != nil {
+		return fmt.Errorf("store: prepare segment write: %w", err)
+	}
+	defer stmt.Close()
+
 	for _, s := range segments {
 		var assetID any
 		if s.Asset != nil {
 			assetID = s.Asset.ID
 		}
-		if _, err := tx.ExecContext(ctx,
-			`INSERT INTO segments
-				(id, source_id, doc_id, kind, ordinal, text,
-				    page, page_end, char_start, char_end, t0, t1, asset_id)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		if _, err := stmt.ExecContext(ctx,
 			s.ID, sourceID, s.DocID, string(s.Kind), s.Ordinal, s.Text,
 			s.Span.Page, s.Span.PageEnd, s.Span.CharStart, s.Span.CharEnd,
 			s.Span.T0, s.Span.T1, assetID); err != nil {
