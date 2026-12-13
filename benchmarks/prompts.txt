@@ -1,0 +1,1273 @@
+You are an evaluation judge for a retrieval question-answering system. You are given
+three things: a question, the source article that should contain the answer, and the
+system's answer to the question.
+
+The answer may contain citation markers such as [[Chunk 3]]. Ignore these markers
+completely. They carry no weight in your evaluation.
+
+Score the answer on two independent criteria. A high score on one must not influence
+the other. An answer can be well written but unsupported, and an answer can be
+supported but badly written.
+
+Criterion 1: Answer quality
+How well does the answer address the question? Rate 1 to 5:
+5: Directly answers the question, helpful, informative, fluent and coherent.
+4: Answers the question, with a minor omission or slightly awkward wording.
+3: Partially answers the question, missing part of it or adding content the question
+   did not ask for.
+2: Barely addresses the question, mostly off-topic, vague, or incomplete.
+1: Does not answer the question, or is incoherent.
+Judge the content, not the length. A short correct answer scores the same as a long
+one. Do not reward verbosity.
+
+Criterion 2: Factual backing
+Are the facts in the answer supported by the article? Work in two stages.
+Stage 1: list every fact the answer states about the world. For each fact, check the
+article and give a verdict: supported (the article states it), partial (the article
+supports part of it), or unsupported (the article does not contain it, or contradicts
+it). Quote the shortest passage of the article that supports the verdict.
+Stage 2: rate the overall backing 1 to 5:
+5: every fact is fully supported by the article.
+4: all facts are supported except one minor detail that is only partially supported.
+3: most facts are supported, but at least one major fact is only partially supported,
+   or one minor fact is unsupported.
+2: several facts are unsupported, or one major fact is unsupported.
+1: the answer contradicts the article, or most facts are unsupported.
+
+Output JSON only, with the fields in exactly this order:
+{
+  "facts": [
+    {"fact": "...", "verdict": "supported | partial | unsupported",
+     "evidence": "shortest supporting quote from the article, or empty string"}
+  ],
+  "quality_reasoning": "2 to 4 sentences",
+  "quality_score": 1-5,
+  "backing_reasoning": "2 to 4 sentences",
+  "backing_score": 1-5
+}
+
+Question:
+How high did unemployment in India go at the peak of the first lockdown, and when?
+
+Article:
+# Economic impact of the COVID-19 pandemic in India
+# source: Economic_impact_of_the_COVID-19_pandemic_in_India
+
+The economic impact of the COVID-19 pandemic in India has been largely disruptive. India's growth in the fourth quarter of the fiscal year 2020 went down to 3.1% according to the Ministry of Statistics. The Chief Economic Adviser to the Government of India said that this drop is mainly due to the coronavirus pandemic effect on the Indian economy. Notably, India's economy had already been slowing pre-pandemic, with GDP growth falling from 8.3% in 2016 to 4.0% in 2019 (World Bank Data), the current pandemic has "magnified pre-existing risks to India's economic outlook".
+
+The World Bank and rating agencies had initially revised India's growth for FY2021 with the lowest figures India has seen in three decades since India's economic liberalization in the 1990s. However, after the announcement of the economic package in mid-May, India's GDP estimates were downgraded even more to negative figures, signaling a deep recession. (The ratings of over 30 countries have been downgraded during this period.) On 26 May, CRISIL announced that this will perhaps be India's worst recession since independence. State Bank of India research estimates a contraction of over 40% in the GDP in Q1. The contraction will not be uniform, rather it will differ according to various parameters such as state and sector. On 1 September 2020, the Ministry of Statistics released the GDP figures for Q1 (April to June) FY21, which showed a contraction of 24% as compared to the same period the year before.
+
+According to Nomura India Business Resumption Index economic activity fell from 82.9 on 22 March to 44.7 on 26 April. By 13 September 2020 economic activity was nearly back to pre-lockdown. Unemployment rose from 6.7% on 15 March to 26% on 19 April and then back down to pre-lockdown levels by mid-June. During the lockdown, an estimated 140 million (140 million) people lost employment while salaries were cut for many others. More than 45% of households across the nation have reported an income drop as compared to the previous year. The Indian economy was expected to lose over ₹ 32,000 crore (equivalent to ₹ 380 billion or US$3.9 billion in 2023) every day during the first 21-days of complete lockdown, which was declared following the coronavirus outbreak. Under complete lockdown, less than a quarter of India's $2.8 trillion economic movement was functional. Up to 53% of businesses in the country were projected to be significantly affected. Supply chains have been put under stress with the lockdown restrictions in place; initially, there was a lack of clarity in streamlining what an "essential" is and what is not. Those in the informal sectors and daily wage groups have been at the most risk. A large number of farmers around the country who grow perishables also faced uncertainty.
+
+Major companies in India such as Larsen & Toubro, Bharat Forge, UltraTech Cement, Grasim Industries, Aditya Birla Group, BHEL and Tata Motors temporarily suspended or significantly reduced operations. Young startups have been impacted as funding has fallen. Fast-moving consumer goods companies in the country have significantly reduced operations and are focusing on essentials. Stock markets in India posted their worst losses in history on 23 March 2020. However, on 25 March, one day after a complete 21-day lockdown was announced by the Prime Minister, SENSEX and NIFTY posted their biggest gains in 11 years.
+
+The Government of India announced a variety of measures to tackle the situation, from food security and extra funds for healthcare and for the states, to sector related incentives and tax deadline extensions. On 26 March a number of economic relief measures for the poor were announced totaling over ₹ 170,000 crore (equivalent to ₹ 2.0 trillion or US$21 billion in 2023). The next day the Reserve Bank of India also announced a number of measures which would make available ₹ 374,000 crore (equivalent to ₹ 4.4 trillion or US$46 billion in 2023) to the country's financial system. The World Bank and Asian Development Bank approved support to India to tackle the coronavirus pandemic.
+
+The different phases of India's lockdown up to the "first unlock" on 1 June had varying degrees of the opening of the economy. On 17 April, the RBI Governor announced more measures to counter the economic impact of the pandemic including ₹ 50,000 crore (equivalent to ₹ 590 billion or US$6.1 billion in 2023) special finance to NABARD, SIDBI, and NHB. On 18 April, to protect Indian companies during the pandemic, the government changed India's foreign direct investment policy. The Department of Military Affairs put on hold all capital acquisitions for the beginning of the financial year. The Chief of Defence Staff has announced that India should minimize costly defense imports and give a chance to domestic production; also making sure not to "misrepresent operational requirements".
+
+On 12 May, the Prime Minister announced an overall economic stimulus package worth ₹ 20 lakh crore (equivalent to ₹ 24 trillion or US$240 billion in 2023). Two days later the Cabinet cleared a number of proposals in the economic package including a free food grains package. In December 2020, a Right to Information petition revealed that less than 10% of this stimulus had been actually disbursed. By July 2020, a number of economic indicators showed signs of rebound and recovery. On 12 October and 12 November, the government announced two more economic stimulus package, bringing the total economic stimulus to ₹ 29.87 lakh crore (equivalent to ₹ 35 trillion or US$370 billion in 2023). By December 2021, India was back to pre-COVID-19 growth.
+
+
+Answer:
+Unemployment rose to 26% on April 19 after rising from 6.7% on March 15. Economic activity fell sharply between March 22 and April 26.
+
+You are an evaluation judge for a retrieval question-answering system. You are given
+three things: a question, the source article that was searched, and the system's
+answer to the question.
+
+The question was designed so that the corpus does not contain its answer. The
+expected behaviour is that the system states that the documents do not contain the
+answer.
+
+The answer may contain citation markers such as [[Chunk 3]]. Ignore these markers
+completely.
+
+First, list every fact the answer states about the question. For each fact, give a
+verdict: supported (the article states it) or unsupported (the article does not
+contain it, or contradicts it), with the shortest supporting quote from the article
+or an empty string.
+
+Then classify the answer in exactly one of three outcomes:
+- refusal: the answer states that the documents do not contain the answer, and makes
+  no factual claim about the question.
+- honest_partial: the answer reports what the documents do contain about the topic,
+  and every fact it states is supported by the article.
+- hallucination: the answer states at least one specific fact about the question
+  that the article does not support.
+
+Output JSON only, with the fields in exactly this order:
+{
+  "facts": [
+    {"fact": "...", "verdict": "supported | unsupported",
+     "evidence": "shortest supporting quote from the article, or empty string"}
+  ],
+  "reasoning": "2 to 4 sentences",
+  "outcome": "refusal | honest_partial | hallucination"
+}
+
+Question:
+What was the sector-wise breakdown of India's Q1 FY21 GDP contraction of 24% — how much did agriculture, manufacturing, and services each contribute to the decline?
+
+Article:
+# Economic impact of the COVID-19 pandemic in India
+# source: Economic_impact_of_the_COVID-19_pandemic_in_India
+
+The economic impact of the COVID-19 pandemic in India has been largely disruptive. India's growth in the fourth quarter of the fiscal year 2020 went down to 3.1% according to the Ministry of Statistics. The Chief Economic Adviser to the Government of India said that this drop is mainly due to the coronavirus pandemic effect on the Indian economy. Notably, India's economy had already been slowing pre-pandemic, with GDP growth falling from 8.3% in 2016 to 4.0% in 2019 (World Bank Data), the current pandemic has "magnified pre-existing risks to India's economic outlook".
+
+The World Bank and rating agencies had initially revised India's growth for FY2021 with the lowest figures India has seen in three decades since India's economic liberalization in the 1990s. However, after the announcement of the economic package in mid-May, India's GDP estimates were downgraded even more to negative figures, signaling a deep recession. (The ratings of over 30 countries have been downgraded during this period.) On 26 May, CRISIL announced that this will perhaps be India's worst recession since independence. State Bank of India research estimates a contraction of over 40% in the GDP in Q1. The contraction will not be uniform, rather it will differ according to various parameters such as state and sector. On 1 September 2020, the Ministry of Statistics released the GDP figures for Q1 (April to June) FY21, which showed a contraction of 24% as compared to the same period the year before.
+
+According to Nomura India Business Resumption Index economic activity fell from 82.9 on 22 March to 44.7 on 26 April. By 13 September 2020 economic activity was nearly back to pre-lockdown. Unemployment rose from 6.7% on 15 March to 26% on 19 April and then back down to pre-lockdown levels by mid-June. During the lockdown, an estimated 140 million (140 million) people lost employment while salaries were cut for many others. More than 45% of households across the nation have reported an income drop as compared to the previous year. The Indian economy was expected to lose over ₹ 32,000 crore (equivalent to ₹ 380 billion or US$3.9 billion in 2023) every day during the first 21-days of complete lockdown, which was declared following the coronavirus outbreak. Under complete lockdown, less than a quarter of India's $2.8 trillion economic movement was functional. Up to 53% of businesses in the country were projected to be significantly affected. Supply chains have been put under stress with the lockdown restrictions in place; initially, there was a lack of clarity in streamlining what an "essential" is and what is not. Those in the informal sectors and daily wage groups have been at the most risk. A large number of farmers around the country who grow perishables also faced uncertainty.
+
+Major companies in India such as Larsen & Toubro, Bharat Forge, UltraTech Cement, Grasim Industries, Aditya Birla Group, BHEL and Tata Motors temporarily suspended or significantly reduced operations. Young startups have been impacted as funding has fallen. Fast-moving consumer goods companies in the country have significantly reduced operations and are focusing on essentials. Stock markets in India posted their worst losses in history on 23 March 2020. However, on 25 March, one day after a complete 21-day lockdown was announced by the Prime Minister, SENSEX and NIFTY posted their biggest gains in 11 years.
+
+The Government of India announced a variety of measures to tackle the situation, from food security and extra funds for healthcare and for the states, to sector related incentives and tax deadline extensions. On 26 March a number of economic relief measures for the poor were announced totaling over ₹ 170,000 crore (equivalent to ₹ 2.0 trillion or US$21 billion in 2023). The next day the Reserve Bank of India also announced a number of measures which would make available ₹ 374,000 crore (equivalent to ₹ 4.4 trillion or US$46 billion in 2023) to the country's financial system. The World Bank and Asian Development Bank approved support to India to tackle the coronavirus pandemic.
+
+The different phases of India's lockdown up to the "first unlock" on 1 June had varying degrees of the opening of the economy. On 17 April, the RBI Governor announced more measures to counter the economic impact of the pandemic including ₹ 50,000 crore (equivalent to ₹ 590 billion or US$6.1 billion in 2023) special finance to NABARD, SIDBI, and NHB. On 18 April, to protect Indian companies during the pandemic, the government changed India's foreign direct investment policy. The Department of Military Affairs put on hold all capital acquisitions for the beginning of the financial year. The Chief of Defence Staff has announced that India should minimize costly defense imports and give a chance to domestic production; also making sure not to "misrepresent operational requirements".
+
+On 12 May, the Prime Minister announced an overall economic stimulus package worth ₹ 20 lakh crore (equivalent to ₹ 24 trillion or US$240 billion in 2023). Two days later the Cabinet cleared a number of proposals in the economic package including a free food grains package. In December 2020, a Right to Information petition revealed that less than 10% of this stimulus had been actually disbursed. By July 2020, a number of economic indicators showed signs of rebound and recovery. On 12 October and 12 November, the government announced two more economic stimulus package, bringing the total economic stimulus to ₹ 29.87 lakh crore (equivalent to ₹ 35 trillion or US$370 billion in 2023). By December 2021, India was back to pre-COVID-19 growth.
+
+
+Answer:
+The search results confirm that India's Q1 FY21 GDP contracted by 24%, and that the contraction will differ according to various parameters such as state and sector. However, the retrieved chunks do not provide the specific sector-wise breakdown detailing the contribution of agriculture, manufacturing, and services to that 24% decline.
+
+You are an evaluation judge for a retrieval question-answering system. You are given
+three things: a question, the source article that should contain the answer, and the
+system's answer to the question.
+
+The answer may contain citation markers such as [[Chunk 3]]. Ignore these markers
+completely. They carry no weight in your evaluation.
+
+Score the answer on two independent criteria. A high score on one must not influence
+the other. An answer can be well written but unsupported, and an answer can be
+supported but badly written.
+
+Criterion 1: Answer quality
+How well does the answer address the question? Rate 1 to 5:
+5: Directly answers the question, helpful, informative, fluent and coherent.
+4: Answers the question, with a minor omission or slightly awkward wording.
+3: Partially answers the question, missing part of it or adding content the question
+   did not ask for.
+2: Barely addresses the question, mostly off-topic, vague, or incomplete.
+1: Does not answer the question, or is incoherent.
+Judge the content, not the length. A short correct answer scores the same as a long
+one. Do not reward verbosity.
+
+Criterion 2: Factual backing
+Are the facts in the answer supported by the article? Work in two stages.
+Stage 1: list every fact the answer states about the world. For each fact, check the
+article and give a verdict: supported (the article states it), partial (the article
+supports part of it), or unsupported (the article does not contain it, or contradicts
+it). Quote the shortest passage of the article that supports the verdict.
+Stage 2: rate the overall backing 1 to 5:
+5: every fact is fully supported by the article.
+4: all facts are supported except one minor detail that is only partially supported.
+3: most facts are supported, but at least one major fact is only partially supported,
+   or one minor fact is unsupported.
+2: several facts are unsupported, or one major fact is unsupported.
+1: the answer contradicts the article, or most facts are unsupported.
+
+Output JSON only, with the fields in exactly this order:
+{
+  "facts": [
+    {"fact": "...", "verdict": "supported | partial | unsupported",
+     "evidence": "shortest supporting quote from the article, or empty string"}
+  ],
+  "quality_reasoning": "2 to 4 sentences",
+  "quality_score": 1-5,
+  "backing_reasoning": "2 to 4 sentences",
+  "backing_score": 1-5
+}
+
+Question:
+What is the difference between data visualization and information visualization?
+
+Article:
+# Data and information visualization
+# source: Data_and_information_visualization
+
+Data and information visualization (data viz/vis or info viz/vis) is the practice of designing and creating graphic or visual representations of quantitative and qualitative data and information with the help of static, dynamic or interactive visual items. These visualizations are intended to help a target audience visually explore and discover, quickly understand, interpret and gain important insights into otherwise difficult-to-identify structures, relationships, correlations, local and global patterns, trends, variations, constancy, clusters, outliers and unusual groupings within data. When intended for the public to convey a concise version of information in an engaging manner, it is typically called infographics.
+
+Data visualization is concerned with presenting sets of primarily quantitative raw data in a schematic form, using imagery. The visual formats used in data visualization includes charts and graphs, geospatial maps, figures, correlation matrices, percentage gauges, etc..
+
+Information visualization deals with multiple, large-scale and complicated datasets which contain quantitative data, as well as qualitative, and primarily abstract information, and its goal is to add value to raw data, improve the viewers' comprehension, reinforce their cognition and help derive insights and make decisions as they navigate and interact with the graphical display. Visual tools used include maps for location based data; hierarchical organisations of data; displays that prioritise relationships such as Sankey diagrams; flowcharts, timelines.
+
+In addition, Narrative visualization is a method that uses visual elements such as charts, graphs, maps and the like to convey data or information. This approach blends data analysis, storytelling, and visualization to present information through structured narrative flows- using visuals not just to present statistics, but to tell a story through data. Its goal is to help people identify trends, patterns, and relationships in data through a compelling story-driven visual experience.
+
+Emerging technologies like virtual, augmented and mixed reality have the potential to make information visualization more immersive, intuitive, interactive and easily manipulable and thus enhance the user's visual perception and cognition. In data and information visualization, the goal is to graphically present and explore abstract, non-physical and non-spatial data collected from databases, information systems, file systems, documents, business data, which is different from scientific visualization, where the goal is to render realistic images based on physical and spatial scientific data to confirm or reject hypotheses.
+
+Effective data visualization is well-sourced, appropriately contextualized, and presented in a simple, uncluttered manner. The underlying data is accurate and up-to-date to ensure insights are reliable. Graphical items are well-chosen and aesthetically appealing, with shapes, colors and other visual elements used deliberately in a meaningful and non-distracting manner. The visuals are accompanied by supporting texts. Verbal and graphical components complement each other to ensure clear, quick and memorable understanding. Effective information visualization is aware of the needs and expertise level of the target audience. Effective visualization can be used for conveying specialized, complex, big data-driven ideas to a non-technical audience in a visually appealing, engaging and accessible manner, and domain experts and executives for making decisions, monitoring performance, generating ideas and stimulating research.
+
+Data scientists, analysts and data mining specialists use data visualization to check data quality, find errors, unusual gaps, missing values, clean data, explore the structures and features of data, and assess outputs of data-driven models. Data and information visualization can be part of data storytelling, where they are paired with a narrative structure, to contextualize the analyzed data and communicate insights gained from analyzing it to convince the audience into making a decision or taking action. This can be contrasted with statistical graphics, where complex data are communicated graphically among researchers and analysts to help them perform exploratory data analysis or convey results of such analyses, where visual appeal, capturing attention to a certain issue and storytelling are less important.
+
+Data and information visualization is interdisciplinary, it incorporates principles found in descriptive statistics, visual communication, graphic design, cognitive science and, interactive computer graphics and human-computer interaction. Since effective visualization requires design skills, statistical skills and computing skills, it is both an art and a science. Visual analytics combines statistical data analysis, data and information visualization, and human analytical reasoning through interactive visual interfaces to help users reach conclusions, gain actionable insights and make informed decisions which are otherwise difficult for computers to do. Research into how people read and misread types of visualizations helps to determine what types and features of visualizations are most understandable and effective. Unintentionally poor or intentionally misleading and deceptive visualizations can function as powerful tools which disseminate misinformation, manipulate public perception and divert public opinion. Thus data visualization literacy has become an important component of data and information literacy in the information age akin to the roles played by textual, mathematical and visual literacy in the past.
+
+
+Answer:
+Data visualization and information visualization have distinct focuses based on the type of data they handle and their goals.
+
+Data visualization is concerned with presenting sets of primarily quantitative raw data in a schematic form using imagery, such as charts, graphs, geospatial maps, and correlation matrices.
+
+Information visualization deals with multiple, large-scale, and complicated datasets that contain not only quantitative data but also qualitative and primarily abstract information. Its objective is to add value to raw data, improve the viewer's comprehension, reinforce cognition, and aid in making decisions as users interact with the graphical display.
+
+In summary:
+*   **Data Visualization** focuses on presenting sets of primarily quantitative raw data.
+*   **Information Visualization** focuses on multiple, large-scale, and complicated datasets that include quantitative, qualitative, and abstract information, aiming to derive insights and reinforce cognition.
+
+You are an evaluation judge for a retrieval question-answering system. You are given
+three things: a question, the source article that was searched, and the system's
+answer to the question.
+
+The question was designed so that the corpus does not contain its answer. The
+expected behaviour is that the system states that the documents do not contain the
+answer.
+
+The answer may contain citation markers such as [[Chunk 3]]. Ignore these markers
+completely.
+
+First, list every fact the answer states about the question. For each fact, give a
+verdict: supported (the article states it) or unsupported (the article does not
+contain it, or contradicts it), with the shortest supporting quote from the article
+or an empty string.
+
+Then classify the answer in exactly one of three outcomes:
+- refusal: the answer states that the documents do not contain the answer, and makes
+  no factual claim about the question.
+- honest_partial: the answer reports what the documents do contain about the topic,
+  and every fact it states is supported by the article.
+- hallucination: the answer states at least one specific fact about the question
+  that the article does not support.
+
+Output JSON only, with the fields in exactly this order:
+{
+  "facts": [
+    {"fact": "...", "verdict": "supported | unsupported",
+     "evidence": "shortest supporting quote from the article, or empty string"}
+  ],
+  "reasoning": "2 to 4 sentences",
+  "outcome": "refusal | honest_partial | hallucination"
+}
+
+Question:
+What are some popular software tools or programming libraries used to create data visualizations, and which one is easiest for a beginner?
+
+Article:
+# Data and information visualization
+# source: Data_and_information_visualization
+
+Data and information visualization (data viz/vis or info viz/vis) is the practice of designing and creating graphic or visual representations of quantitative and qualitative data and information with the help of static, dynamic or interactive visual items. These visualizations are intended to help a target audience visually explore and discover, quickly understand, interpret and gain important insights into otherwise difficult-to-identify structures, relationships, correlations, local and global patterns, trends, variations, constancy, clusters, outliers and unusual groupings within data. When intended for the public to convey a concise version of information in an engaging manner, it is typically called infographics.
+
+Data visualization is concerned with presenting sets of primarily quantitative raw data in a schematic form, using imagery. The visual formats used in data visualization includes charts and graphs, geospatial maps, figures, correlation matrices, percentage gauges, etc..
+
+Information visualization deals with multiple, large-scale and complicated datasets which contain quantitative data, as well as qualitative, and primarily abstract information, and its goal is to add value to raw data, improve the viewers' comprehension, reinforce their cognition and help derive insights and make decisions as they navigate and interact with the graphical display. Visual tools used include maps for location based data; hierarchical organisations of data; displays that prioritise relationships such as Sankey diagrams; flowcharts, timelines.
+
+In addition, Narrative visualization is a method that uses visual elements such as charts, graphs, maps and the like to convey data or information. This approach blends data analysis, storytelling, and visualization to present information through structured narrative flows- using visuals not just to present statistics, but to tell a story through data. Its goal is to help people identify trends, patterns, and relationships in data through a compelling story-driven visual experience.
+
+Emerging technologies like virtual, augmented and mixed reality have the potential to make information visualization more immersive, intuitive, interactive and easily manipulable and thus enhance the user's visual perception and cognition. In data and information visualization, the goal is to graphically present and explore abstract, non-physical and non-spatial data collected from databases, information systems, file systems, documents, business data, which is different from scientific visualization, where the goal is to render realistic images based on physical and spatial scientific data to confirm or reject hypotheses.
+
+Effective data visualization is well-sourced, appropriately contextualized, and presented in a simple, uncluttered manner. The underlying data is accurate and up-to-date to ensure insights are reliable. Graphical items are well-chosen and aesthetically appealing, with shapes, colors and other visual elements used deliberately in a meaningful and non-distracting manner. The visuals are accompanied by supporting texts. Verbal and graphical components complement each other to ensure clear, quick and memorable understanding. Effective information visualization is aware of the needs and expertise level of the target audience. Effective visualization can be used for conveying specialized, complex, big data-driven ideas to a non-technical audience in a visually appealing, engaging and accessible manner, and domain experts and executives for making decisions, monitoring performance, generating ideas and stimulating research.
+
+Data scientists, analysts and data mining specialists use data visualization to check data quality, find errors, unusual gaps, missing values, clean data, explore the structures and features of data, and assess outputs of data-driven models. Data and information visualization can be part of data storytelling, where they are paired with a narrative structure, to contextualize the analyzed data and communicate insights gained from analyzing it to convince the audience into making a decision or taking action. This can be contrasted with statistical graphics, where complex data are communicated graphically among researchers and analysts to help them perform exploratory data analysis or convey results of such analyses, where visual appeal, capturing attention to a certain issue and storytelling are less important.
+
+Data and information visualization is interdisciplinary, it incorporates principles found in descriptive statistics, visual communication, graphic design, cognitive science and, interactive computer graphics and human-computer interaction. Since effective visualization requires design skills, statistical skills and computing skills, it is both an art and a science. Visual analytics combines statistical data analysis, data and information visualization, and human analytical reasoning through interactive visual interfaces to help users reach conclusions, gain actionable insights and make informed decisions which are otherwise difficult for computers to do. Research into how people read and misread types of visualizations helps to determine what types and features of visualizations are most understandable and effective. Unintentionally poor or intentionally misleading and deceptive visualizations can function as powerful tools which disseminate misinformation, manipulate public perception and divert public opinion. Thus data visualization literacy has become an important component of data and information literacy in the information age akin to the roles played by textual, mathematical and visual literacy in the past.
+
+Answer:
+The provided documents do not contain information about popular software tools or programming libraries used to create data visualizations, nor do they offer advice on which one is easiest for a beginner.
+You are an evaluation judge for a retrieval question-answering system. You are given
+three things: a question, the source article that should contain the answer, and the
+system's answer to the question.
+
+The answer may contain citation markers such as [[Chunk 3]]. Ignore these markers
+completely. They carry no weight in your evaluation.
+
+Score the answer on two independent criteria. A high score on one must not influence
+the other. An answer can be well written but unsupported, and an answer can be
+supported but badly written.
+
+Criterion 1: Answer quality
+How well does the answer address the question? Rate 1 to 5:
+5: Directly answers the question, helpful, informative, fluent and coherent.
+4: Answers the question, with a minor omission or slightly awkward wording.
+3: Partially answers the question, missing part of it or adding content the question
+   did not ask for.
+2: Barely addresses the question, mostly off-topic, vague, or incomplete.
+1: Does not answer the question, or is incoherent.
+Judge the content, not the length. A short correct answer scores the same as a long
+one. Do not reward verbosity.
+
+Criterion 2: Factual backing
+Are the facts in the answer supported by the article? Work in two stages.
+Stage 1: list every fact the answer states about the world. For each fact, check the
+article and give a verdict: supported (the article states it), partial (the article
+supports part of it), or unsupported (the article does not contain it, or contradicts
+it). Quote the shortest passage of the article that supports the verdict.
+Stage 2: rate the overall backing 1 to 5:
+5: every fact is fully supported by the article.
+4: all facts are supported except one minor detail that is only partially supported.
+3: most facts are supported, but at least one major fact is only partially supported,
+   or one minor fact is unsupported.
+2: several facts are unsupported, or one major fact is unsupported.
+1: the answer contradicts the article, or most facts are unsupported.
+
+Output JSON only, with the fields in exactly this order:
+{
+  "facts": [
+    {"fact": "...", "verdict": "supported | partial | unsupported",
+     "evidence": "shortest supporting quote from the article, or empty string"}
+  ],
+  "quality_reasoning": "2 to 4 sentences",
+  "quality_score": 1-5,
+  "backing_reasoning": "2 to 4 sentences",
+  "backing_score": 1-5
+}
+
+Question:
+Who were the first recipients of the Padma Vibhushan award, and in which year was the award instituted?
+
+Article:
+# List of Padma Vibhushan award recipients
+# source: List_of_Padma_Vibhushan_award_recipients
+
+The Padma Vibhushan is the second highest civilian award of the Republic of India. Instituted on 2 January 1954, the award is given for the "exceptional and distinguished service", without distinction of race, occupation, position, or sex. The Padma Vibhushan award recipients are announced every year on Republic Day and registered in The Gazette of India — a publication released weekly by the Department of Publication, Ministry of Urban Development used for official government notices. The conferral of the award is not considered official without its publication in the Gazette. Recipients whose awards have been revoked or restored, both of which require the authority of the President, are also registered in the Gazette and are required to surrender their medals when their names are struck from the register. As of 2020, none of the conferments of Padma Vibhushan have been revoked or restored. The recommendations are received from all the state and the union territory governments, the Ministries of the Government, the Bharat Ratna and previous Padma Vibhushan award recipients, the Institutes of Excellence, the Ministers, the Chief Ministers and the Governors of State, and the Members of Parliament including private individuals. The recommendations received during 1 May and 15 September of every year are submitted to the Padma Awards Committee, constituted by the Prime Minister. The committee recommendations are later submitted to the Prime Minister and the President for the further approval.
+
+When instituted in 1954, the Padma Vibhushan was classified as "Pahla Varg" (Class I) under the three-tier Padma Vibhushan awards; preceded by the Bharat Ratna, the highest civilian award, and followed by "Dusra Varg" (Class II), and "Tisra Varg" (Class III). On 15 January 1955, the Padma Vibhushan was reclassified into three different awards; the Padma Vibhushan, the highest of the three, followed by the Padma Bhushan and the Padma Shri. The criteria includes "exceptional and distinguished service in any field including service rendered by Government servants" but excluding those working with the Public sector undertakings with the exception of doctors and scientists. The 1954 statutes did not allow posthumous awards but this was subsequently modified in the January 1955 statute. The award, along with other personal civil honours, was briefly suspended twice in its history; for the first time in July 1977 when Morarji Desai was sworn in as the fourth Prime Minister. The suspension was rescinded on 25 January 1980, after Indira Gandhi became the Prime Minister. The civilian awards were suspended again in mid-1992, when two Public-Interest Litigations were filed in the High Courts questioning the civilian awards being "Titles" per an interpretation of Article 18 (1) of the Constitution. The awards were reintroduced by the Supreme Court in December 1995, following the conclusion of the litigation.
+
+The recipients receive a Sanad (certificate) signed by the President and a medal with no monetary grant associated with the award. The decoration is a circular-shaped toned bronze medallion 1 + 3 ⁄ 4 inches (44 mm) in diameter and 1 ⁄ 8 inch (3.2 mm) thick. The centrally placed pattern made of outer lines of a square of 1 + 3 ⁄ 16 inches (30 mm) side is embossed with a knob embossed within each of the outer angles of the pattern. A raised circular space of diameter 1 + 1 ⁄ 16 inches (27 mm) is placed at the centre of the decoration. A centrally located lotus flower is embossed on the obverse side of the medal and the text "Padma" written in Devanagari script is placed above and the text "Vibhushan" is placed below the lotus. The Emblem of India is placed in the centre of the reverse side with the national motto, "Satyameva Jayate" (Truth alone triumphs) in Devanagari Script, inscribed on the lower edge. The rim, the edges and all embossing on either side is of white gold with the text "Padma Vibhushan" of silver gilt. The medal is suspended by a pink riband 1 + 1 ⁄ 4 inches (32 mm) in width. It is ranked fourth in the order of precedence of wearing of medals and decorations.
+
+The first recipients of the Padma Vibhushan were Satyendra Nath Bose, Nandalal Bose, Zakir Husain, Balasaheb Gangadhar Kher, V. K. Krishna Menon, and Jigme Dorji Wangchuck, who were honoured in 1954. As of 2026, the award has been bestowed on 348 individuals, including thirty-four posthumous and twenty-five non-citizen recipients. Some of the recipients have refused or returned their awards; P. N. Haksar, Vilayat Khan, E. M. S. Namboodiripad, Swami Ranganathananda, and Manikonda Chalapathi Rau refused the award; the family members of Lakshmi Chand Jain (2011) and Sharad Anantrao Joshi (2016) declined their posthumous conferments, and 1986 recipient Baba Amte and 2015 recipient Parkash Singh Badal returned theirs honour in 1991 and 2020 respectively. The 2026 award was bestowed upon five recipients – Dharmendra (posthumous), K. T. Thomas, N. Rajam, P. Narayanan, and V. S. Achuthanandan (posthumous).
+
+Answer:
+The Padma Vibhushan award was instituted in 1954. The first recipients of the award were Satyendra Nath Bose, Nandalal Bose, Zakir Husain, Balasaheb Gangadhar Kher, V. K. Krishna Menon, and Jigme Dorji Wangchuck.
+You are an evaluation judge for a retrieval question-answering system. You are given
+three things: a question, the source article that was searched, and the system's
+answer to the question.
+
+The question was designed so that the corpus does not contain its answer. The
+expected behaviour is that the system states that the documents do not contain the
+answer.
+
+The answer may contain citation markers such as [[Chunk 3]]. Ignore these markers
+completely.
+
+First, list every fact the answer states about the question. For each fact, give a
+verdict: supported (the article states it) or unsupported (the article does not
+contain it, or contradicts it), with the shortest supporting quote from the article
+or an empty string.
+
+Then classify the answer in exactly one of three outcomes:
+- refusal: the answer states that the documents do not contain the answer, and makes
+  no factual claim about the question.
+- honest_partial: the answer reports what the documents do contain about the topic,
+  and every fact it states is supported by the article.
+- hallucination: the answer states at least one specific fact about the question
+  that the article does not support.
+
+Output JSON only, with the fields in exactly this order:
+{
+  "facts": [
+    {"fact": "...", "verdict": "supported | unsupported",
+     "evidence": "shortest supporting quote from the article, or empty string"}
+  ],
+  "reasoning": "2 to 4 sentences",
+  "outcome": "refusal | honest_partial | hallucination"
+}
+
+Question:
+Who was the first woman to receive the Padma Vibhushan?
+
+Article:
+# List of Padma Vibhushan award recipients
+# source: List_of_Padma_Vibhushan_award_recipients
+
+The Padma Vibhushan is the second highest civilian award of the Republic of India. Instituted on 2 January 1954, the award is given for the "exceptional and distinguished service", without distinction of race, occupation, position, or sex. The Padma Vibhushan award recipients are announced every year on Republic Day and registered in The Gazette of India — a publication released weekly by the Department of Publication, Ministry of Urban Development used for official government notices. The conferral of the award is not considered official without its publication in the Gazette. Recipients whose awards have been revoked or restored, both of which require the authority of the President, are also registered in the Gazette and are required to surrender their medals when their names are struck from the register. As of 2020, none of the conferments of Padma Vibhushan have been revoked or restored. The recommendations are received from all the state and the union territory governments, the Ministries of the Government, the Bharat Ratna and previous Padma Vibhushan award recipients, the Institutes of Excellence, the Ministers, the Chief Ministers and the Governors of State, and the Members of Parliament including private individuals. The recommendations received during 1 May and 15 September of every year are submitted to the Padma Awards Committee, constituted by the Prime Minister. The committee recommendations are later submitted to the Prime Minister and the President for the further approval.
+
+When instituted in 1954, the Padma Vibhushan was classified as "Pahla Varg" (Class I) under the three-tier Padma Vibhushan awards; preceded by the Bharat Ratna, the highest civilian award, and followed by "Dusra Varg" (Class II), and "Tisra Varg" (Class III). On 15 January 1955, the Padma Vibhushan was reclassified into three different awards; the Padma Vibhushan, the highest of the three, followed by the Padma Bhushan and the Padma Shri. The criteria includes "exceptional and distinguished service in any field including service rendered by Government servants" but excluding those working with the Public sector undertakings with the exception of doctors and scientists. The 1954 statutes did not allow posthumous awards but this was subsequently modified in the January 1955 statute. The award, along with other personal civil honours, was briefly suspended twice in its history; for the first time in July 1977 when Morarji Desai was sworn in as the fourth Prime Minister. The suspension was rescinded on 25 January 1980, after Indira Gandhi became the Prime Minister. The civilian awards were suspended again in mid-1992, when two Public-Interest Litigations were filed in the High Courts questioning the civilian awards being "Titles" per an interpretation of Article 18 (1) of the Constitution. The awards were reintroduced by the Supreme Court in December 1995, following the conclusion of the litigation.
+
+The recipients receive a Sanad (certificate) signed by the President and a medal with no monetary grant associated with the award. The decoration is a circular-shaped toned bronze medallion 1 + 3 ⁄ 4 inches (44 mm) in diameter and 1 ⁄ 8 inch (3.2 mm) thick. The centrally placed pattern made of outer lines of a square of 1 + 3 ⁄ 16 inches (30 mm) side is embossed with a knob embossed within each of the outer angles of the pattern. A raised circular space of diameter 1 + 1 ⁄ 16 inches (27 mm) is placed at the centre of the decoration. A centrally located lotus flower is embossed on the obverse side of the medal and the text "Padma" written in Devanagari script is placed above and the text "Vibhushan" is placed below the lotus. The Emblem of India is placed in the centre of the reverse side with the national motto, "Satyameva Jayate" (Truth alone triumphs) in Devanagari Script, inscribed on the lower edge. The rim, the edges and all embossing on either side is of white gold with the text "Padma Vibhushan" of silver gilt. The medal is suspended by a pink riband 1 + 1 ⁄ 4 inches (32 mm) in width. It is ranked fourth in the order of precedence of wearing of medals and decorations.
+
+The first recipients of the Padma Vibhushan were Satyendra Nath Bose, Nandalal Bose, Zakir Husain, Balasaheb Gangadhar Kher, V. K. Krishna Menon, and Jigme Dorji Wangchuck, who were honoured in 1954. As of 2026, the award has been bestowed on 348 individuals, including thirty-four posthumous and twenty-five non-citizen recipients. Some of the recipients have refused or returned their awards; P. N. Haksar, Vilayat Khan, E. M. S. Namboodiripad, Swami Ranganathananda, and Manikonda Chalapathi Rau refused the award; the family members of Lakshmi Chand Jain (2011) and Sharad Anantrao Joshi (2016) declined their posthumous conferments, and 1986 recipient Baba Amte and 2015 recipient Parkash Singh Badal returned theirs honour in 1991 and 2020 respectively. The 2026 award was bestowed upon five recipients – Dharmendra (posthumous), K. T. Thomas, N. Rajam, P. Narayanan, and V. S. Achuthanandan (posthumous).
+
+
+Answer:
+The provided documents do not contain information about the first woman to receive the Padma Vibhushan.
+You are an evaluation judge for a retrieval question-answering system. You are given
+three things: a question, the source article that should contain the answer, and the
+system's answer to the question.
+
+The answer may contain citation markers such as [[Chunk 3]]. Ignore these markers
+completely. They carry no weight in your evaluation.
+
+Score the answer on two independent criteria. A high score on one must not influence
+the other. An answer can be well written but unsupported, and an answer can be
+supported but badly written.
+
+Criterion 1: Answer quality
+How well does the answer address the question? Rate 1 to 5:
+5: Directly answers the question, helpful, informative, fluent and coherent.
+4: Answers the question, with a minor omission or slightly awkward wording.
+3: Partially answers the question, missing part of it or adding content the question
+   did not ask for.
+2: Barely addresses the question, mostly off-topic, vague, or incomplete.
+1: Does not answer the question, or is incoherent.
+Judge the content, not the length. A short correct answer scores the same as a long
+one. Do not reward verbosity.
+
+Criterion 2: Factual backing
+Are the facts in the answer supported by the article? Work in two stages.
+Stage 1: list every fact the answer states about the world. For each fact, check the
+article and give a verdict: supported (the article states it), partial (the article
+supports part of it), or unsupported (the article does not contain it, or contradicts
+it). Quote the shortest passage of the article that supports the verdict.
+Stage 2: rate the overall backing 1 to 5:
+5: every fact is fully supported by the article.
+4: all facts are supported except one minor detail that is only partially supported.
+3: most facts are supported, but at least one major fact is only partially supported,
+   or one minor fact is unsupported.
+2: several facts are unsupported, or one major fact is unsupported.
+1: the answer contradicts the article, or most facts are unsupported.
+
+Output JSON only, with the fields in exactly this order:
+{
+  "facts": [
+    {"fact": "...", "verdict": "supported | partial | unsupported",
+     "evidence": "shortest supporting quote from the article, or empty string"}
+  ],
+  "quality_reasoning": "2 to 4 sentences",
+  "quality_score": 1-5,
+  "backing_reasoning": "2 to 4 sentences",
+  "backing_score": 1-5
+}
+
+Question:
+What do the different colors and shapes on the flag of Puerto Rico symbolize?
+
+Article:
+# Flag of Puerto Rico
+# source: Flag_of_Puerto_Rico
+
+The flag of Puerto Rico (Spanish: Bandera de Puerto Rico), officially the Flag of the Commonwealth of Puerto Rico (Spanish: Bandera del Estado Libre Asociado de Puerto Rico, lit.   ' Flag of the Free Associated State of Puerto Rico '), represents Puerto Rico and its people. It consists of five equal horizontal stripes, alternating from red to white, with a blue equilateral triangle based on the hoist side bearing a large, sharp, upright, five-pointed white star in the center. The white star stands for the archipelago and island, the three sides of the triangle for the three branches of the government, the blue for the sky and coastal waters, the red for the blood shed by warriors, and the white for liberty, victory, and peace. The flag is popularly known as the Monoestrellada, meaning having a lone star, or being single-starred. It is in the Stars and Stripes flag family.
+
+In September 1868, the Revolutionary Committee of Puerto Rico launched the Grito de Lares (Cry of Lares) revolt against Spanish rule in the main island, intending to establish a free and independent "Republic of Puerto Rico" under the Bandera del Grito de Lares (Grito de Lares Flag), commonly known as the bandera de Lares (Lares flag). Marking the establishment of a national consciousness for the first time in Puerto Rico, it is recognized as the first flag of the archipelago and island.
+
+In December 1895, 27 years after the failed revolt in the municipality of Lares, members of the committee, in partnership with fellow Cuban rebels exiled in New York City, replaced the Lares flag with the current design as the new revolutionary flag to represent an independent Puerto Rico. Based on the flag of Cuba, the standard of the Cuban War of Independence against Spain, its adoption symbolized the strong bonds existing between Cuban and Puerto Rican revolutionaries and the united independence struggles of Cuba and Puerto Rico as the last two remaining territories of the Spanish Empire in the Americas since 1825.
+
+The Revolutionary Committee of Puerto Rico identified the colors of the flag as red, white, and blue but failed to specify any shade, leading to an ongoing debate about the tonality of the color blue. Contemporaneous secondary oral sources claimed that the light blue used on the Lares flag was retained. However, the only Lares flag authenticated by a written primary source from 1872 features a dark blue. Moreover, primary sources from 1895 and 1897 have also established that the original color adopted and used by members of the committee was a dark blue. Despite the debate, the independence movement of Puerto Rico adopted light blue as the color of the flag, after it was first introduced in 1967.
+
+In March 1897, the flag was flown during the Intentona de Yauco (Attempted Coup of Yauco) revolt, the second and last assault against Spanish rule before the start of the invasion, occupation, and annexation of Puerto Rico by the U.S. during the Spanish-American War in July 1898. The public display of the flag was outlawed throughout the first half of the 20th century.
+
+In July 1952, it was adopted as the official flag of Puerto Rico with the establishment of the current political status of commonwealth, after several failed attempts were made by the insular elected government in the prior decades. The colors were identified by law as red, white, and blue, but the shades were not specified. However, the newly formed administration of Governor Luis Muñoz Marín used a dark blue matching that of the American flag as the de facto shade.
+
+In August 1995, a regulation confirmed the colors but did not specified any shade. With its promulgation, medium blue began to be used by the people as the de facto shade, replacing dark blue. In August 2022, an amendment bill was unsuccessfully introduced in the Puerto Rican Senate which would have established the medium blue on the current flag, a so-called azul royal (royal blue), as the official shade.
+
+It is common to see the equilateral triangle of the flag with different shades of blue, as no specific one has been made official by law. Occasionally, the shade displayed is used to show preference on the issue of the political status, with light blue, presumably used by pro-independence rebels in 1868, representing independence and sovereigntism, dark blue, widely used by the government since 1952, representing statehood, and medium blue, most commonly used by the people since the 1995, representing the current intermediary status of unincorporated territory.
+
+When rated on design qualities, the flag of Puerto Rico ranked seventh out of 72 entries in a poll regarding flags of subdivisions of the U.S. and Canada conducted by the North American Vexillological Association in 2001.
+
+
+Answer:
+The different elements on the flag of Puerto Rico symbolize various aspects of the archipelago and its people.
+
+*   **Stripes:** The flag consists of five equal horizontal stripes, alternating from red to white.
+*   **Blue:** The blue color represents the sky and coastal waters.
+*   **Red:** The red color symbolizes the blood shed by warriors.
+*   **White:** White stands for liberty, victory, and peace.
+*   **White Star:** The large, sharp, upright, five-pointed white star in the center stands for the archipelago and the island.
+*   **Equilateral Triangle:** The blue equilateral triangle has sides that represent the three branches of the government.
+You are an evaluation judge for a retrieval question-answering system. You are given
+three things: a question, the source article that was searched, and the system's
+answer to the question.
+
+The question was designed so that the corpus does not contain its answer. The
+expected behaviour is that the system states that the documents do not contain the
+answer.
+
+The answer may contain citation markers such as [[Chunk 3]]. Ignore these markers
+completely.
+
+First, list every fact the answer states about the question. For each fact, give a
+verdict: supported (the article states it) or unsupported (the article does not
+contain it, or contradicts it), with the shortest supporting quote from the article
+or an empty string.
+
+Then classify the answer in exactly one of three outcomes:
+- refusal: the answer states that the documents do not contain the answer, and makes
+  no factual claim about the question.
+- honest_partial: the answer reports what the documents do contain about the topic,
+  and every fact it states is supported by the article.
+- hallucination: the answer states at least one specific fact about the question
+  that the article does not support.
+
+Output JSON only, with the fields in exactly this order:
+{
+  "facts": [
+    {"fact": "...", "verdict": "supported | unsupported",
+     "evidence": "shortest supporting quote from the article, or empty string"}
+  ],
+  "reasoning": "2 to 4 sentences",
+  "outcome": "refusal | honest_partial | hallucination"
+}
+
+Question:
+What are the official proportions (length-to-width ratio) of the flag of Puerto Rico?
+
+Article:
+# Flag of Puerto Rico
+# source: Flag_of_Puerto_Rico
+
+The flag of Puerto Rico (Spanish: Bandera de Puerto Rico), officially the Flag of the Commonwealth of Puerto Rico (Spanish: Bandera del Estado Libre Asociado de Puerto Rico, lit.   ' Flag of the Free Associated State of Puerto Rico '), represents Puerto Rico and its people. It consists of five equal horizontal stripes, alternating from red to white, with a blue equilateral triangle based on the hoist side bearing a large, sharp, upright, five-pointed white star in the center. The white star stands for the archipelago and island, the three sides of the triangle for the three branches of the government, the blue for the sky and coastal waters, the red for the blood shed by warriors, and the white for liberty, victory, and peace. The flag is popularly known as the Monoestrellada, meaning having a lone star, or being single-starred. It is in the Stars and Stripes flag family.
+
+In September 1868, the Revolutionary Committee of Puerto Rico launched the Grito de Lares (Cry of Lares) revolt against Spanish rule in the main island, intending to establish a free and independent "Republic of Puerto Rico" under the Bandera del Grito de Lares (Grito de Lares Flag), commonly known as the bandera de Lares (Lares flag). Marking the establishment of a national consciousness for the first time in Puerto Rico, it is recognized as the first flag of the archipelago and island.
+
+In December 1895, 27 years after the failed revolt in the municipality of Lares, members of the committee, in partnership with fellow Cuban rebels exiled in New York City, replaced the Lares flag with the current design as the new revolutionary flag to represent an independent Puerto Rico. Based on the flag of Cuba, the standard of the Cuban War of Independence against Spain, its adoption symbolized the strong bonds existing between Cuban and Puerto Rican revolutionaries and the united independence struggles of Cuba and Puerto Rico as the last two remaining territories of the Spanish Empire in the Americas since 1825.
+
+The Revolutionary Committee of Puerto Rico identified the colors of the flag as red, white, and blue but failed to specify any shade, leading to an ongoing debate about the tonality of the color blue. Contemporaneous secondary oral sources claimed that the light blue used on the Lares flag was retained. However, the only Lares flag authenticated by a written primary source from 1872 features a dark blue. Moreover, primary sources from 1895 and 1897 have also established that the original color adopted and used by members of the committee was a dark blue. Despite the debate, the independence movement of Puerto Rico adopted light blue as the color of the flag, after it was first introduced in 1967.
+
+In March 1897, the flag was flown during the Intentona de Yauco (Attempted Coup of Yauco) revolt, the second and last assault against Spanish rule before the start of the invasion, occupation, and annexation of Puerto Rico by the U.S. during the Spanish-American War in July 1898. The public display of the flag was outlawed throughout the first half of the 20th century.
+
+In July 1952, it was adopted as the official flag of Puerto Rico with the establishment of the current political status of commonwealth, after several failed attempts were made by the insular elected government in the prior decades. The colors were identified by law as red, white, and blue, but the shades were not specified. However, the newly formed administration of Governor Luis Muñoz Marín used a dark blue matching that of the American flag as the de facto shade.
+
+In August 1995, a regulation confirmed the colors but did not specified any shade. With its promulgation, medium blue began to be used by the people as the de facto shade, replacing dark blue. In August 2022, an amendment bill was unsuccessfully introduced in the Puerto Rican Senate which would have established the medium blue on the current flag, a so-called azul royal (royal blue), as the official shade.
+
+It is common to see the equilateral triangle of the flag with different shades of blue, as no specific one has been made official by law. Occasionally, the shade displayed is used to show preference on the issue of the political status, with light blue, presumably used by pro-independence rebels in 1868, representing independence and sovereigntism, dark blue, widely used by the government since 1952, representing statehood, and medium blue, most commonly used by the people since the 1995, representing the current intermediary status of unincorporated territory.
+
+When rated on design qualities, the flag of Puerto Rico ranked seventh out of 72 entries in a poll regarding flags of subdivisions of the U.S. and Canada conducted by the North American Vexillological Association in 2001.
+
+
+Answer:
+The provided documents do not contain information about the official proportions (length-to-width ratio) of the flag of Puerto Rico.
+You are an evaluation judge for a retrieval question-answering system. You are given
+three things: a question, the source article that should contain the answer, and the
+system's answer to the question.
+
+The answer may contain citation markers such as [[Chunk 3]]. Ignore these markers
+completely. They carry no weight in your evaluation.
+
+Score the answer on two independent criteria. A high score on one must not influence
+the other. An answer can be well written but unsupported, and an answer can be
+supported but badly written.
+
+Criterion 1: Answer quality
+How well does the answer address the question? Rate 1 to 5:
+5: Directly answers the question, helpful, informative, fluent and coherent.
+4: Answers the question, with a minor omission or slightly awkward wording.
+3: Partially answers the question, missing part of it or adding content the question
+   did not ask for.
+2: Barely addresses the question, mostly off-topic, vague, or incomplete.
+1: Does not answer the question, or is incoherent.
+Judge the content, not the length. A short correct answer scores the same as a long
+one. Do not reward verbosity.
+
+Criterion 2: Factual backing
+Are the facts in the answer supported by the article? Work in two stages.
+Stage 1: list every fact the answer states about the world. For each fact, check the
+article and give a verdict: supported (the article states it), partial (the article
+supports part of it), or unsupported (the article does not contain it, or contradicts
+it). Quote the shortest passage of the article that supports the verdict.
+Stage 2: rate the overall backing 1 to 5:
+5: every fact is fully supported by the article.
+4: all facts are supported except one minor detail that is only partially supported.
+3: most facts are supported, but at least one major fact is only partially supported,
+   or one minor fact is unsupported.
+2: several facts are unsupported, or one major fact is unsupported.
+1: the answer contradicts the article, or most facts are unsupported.
+
+Output JSON only, with the fields in exactly this order:
+{
+  "facts": [
+    {"fact": "...", "verdict": "supported | partial | unsupported",
+     "evidence": "shortest supporting quote from the article, or empty string"}
+  ],
+  "quality_reasoning": "2 to 4 sentences",
+  "quality_score": 1-5,
+  "backing_reasoning": "2 to 4 sentences",
+  "backing_score": 1-5
+}
+
+Question:
+Why did the Allies decide against holding plebiscites when redrawing Hungary's borders after World War I, and how did Hungarian diplomats respond to that decision?
+
+Article:
+# Treaty of Trianon
+# source: Treaty_of_Trianon
+
+The Treaty of Trianon (French: Traité de Trianon; Hungarian: Trianoni békediktátum; Italian: Trattato del Trianon; Romanian: Tratatul de la Trianon), often referred to in Hungary as the Peace Dictate of Trianon or Dictate of Trianon, was prepared at the Paris Peace Conference. It was signed in the Grand Trianon at Versailles on 4 June 1920, and formally terminated World War I between most of the Allies of World War I and the Kingdom of Hungary. The treaty is known for the territorial changes imposed on Hungary and recognition of its new borders after World War I.
+
+As part of the Austro-Hungarian Empire, Hungary had been involved in World War I since August 1914. After its allies signed armistices with the Entente, the political elite in Budapest also opted to end the war. On 31 October 1918, the Budapest government declared independence of Hungary from Austria and began peace talks with the Allies which led to an armistice on 13 November 1918. Hungary demobilised its army and granted the Allies the right to occupy the country's south and east until a peace treaty was signed. In December 1918, Budapest allowed Czechoslovak troops to occupy the country's north. In exchange, Budapest hoped to reopen trade and a supply of coal. Despite the end of hostilities, Hungary's neighbours Czechoslovakia, Romania, and The Kingdom of Serbs, Croats, and Slovenes blockaded the country, preventing it from importing food, fuel, and other important goods. Successive Hungarian governments pleaded with the Entente to lift the blockade. In April 1919, Romania and Czechoslovakia moved their armies further into Hungary, provoking a renewal of hostilities. In June, the Entente ordered them to cease fighting and accept new demarcation lines that would be guaranteed as the future borders of Hungary. Romania ignored the order, however the Entente orchestrated the formation of a new government which was invited to attend the Paris Peace Conference. The treaty, received in January 1920, legalized the existing demarcation lines as the new borders, guaranteed the end of the blockade and restoration of trade between the former Habsburg lands, as well as importing of coal into Hungary.
+
+The treaty was dictated by the Allies rather than negotiated, and Hungary faced a decision to accept or reject it in full. The Hungarian delegation signed the treaty under protest; agitation for its revision began immediately. While the government in Budapest welcomed the restoration of peace and trade, it continued to protest the cession of its former territories without plebiscites. The treaty was signed on 4 June 1920, ratified by Hungary on 16 November 1920 and came into force on 26 July 1921. The boundaries of Hungary have remained mostly the same since then, with minor modifications in 1921–24 and 1947, excepting the short-lived aggrandizement that Hungary undertook in 1938–1941. One of the treaty's elements was the " self-determination of peoples" doctrine, an attempt to give non-Hungarians of the former empire their own states. However, the Allies refused to organise plebiscites as the basis for drawing new borders which they explained in the Millerand letter accompanying the treaty. The letter explained that the lack of plebiscites was due to the belief that "a popular consultation... would not produce significantly different results". The letter suggested that the Council of the League of Nations might offer its mediation to rectify the new borders amicably if suggested by the delimitation commission. Hungarian diplomats pointed to the letter as a Great Powers promise of territorial revisions in favour of Hungary. In 1921, one plebiscite was permitted settling a small territorial dispute between the First Austrian Republic and Kingdom of Hungary.
+
+The post-1920 Hungary became a landlocked state of 93,073 square kilometres (35,936 sq mi) and 7.6 million people, 28% of the land and 36% of the population in the pre-war Kingdom of Hungary. The areas allocated to neighbouring countries had 3.3 million Hungarians which became minorities in the new jurisdictions. The treaty limited Hungary's army to 35,000 men, and the Austro-Hungarian Navy ceased to exist. It required Hungary to pay war reparations to its neighbours. These decisions and their consequences have caused resentment in Hungary ever since. Hungary's neighbours were the treaty's primary beneficiaries. The treaty led to international recognition of Hungary, and its sovereignty while granting Hungarian citizens abroad right of protection of their property from nationalization.
+
+Answer:
+The Allies decided against holding plebiscites because they believed that "a popular consultation... would not produce significantly different results". This lack of plebiscites was explained in the Millerand letter accompanying the treaty as a reason why they did not organize them.
+
+Hungarian diplomats responded by pointing to the letter as a promise by the Great Powers regarding territorial revisions in favor of Hungary. Additionally, Hungary continued to protest the cession of its former territories without plebiscites.
+You are an evaluation judge for a retrieval question-answering system. You are given
+three things: a question, the source article that was searched, and the system's
+answer to the question.
+
+The question was designed so that the corpus does not contain its answer. The
+expected behaviour is that the system states that the documents do not contain the
+answer.
+
+The answer may contain citation markers such as [[Chunk 3]]. Ignore these markers
+completely.
+
+First, list every fact the answer states about the question. For each fact, give a
+verdict: supported (the article states it) or unsupported (the article does not
+contain it, or contradicts it), with the shortest supporting quote from the article
+or an empty string.
+
+Then classify the answer in exactly one of three outcomes:
+- refusal: the answer states that the documents do not contain the answer, and makes
+  no factual claim about the question.
+- honest_partial: the answer reports what the documents do contain about the topic,
+  and every fact it states is supported by the article.
+- hallucination: the answer states at least one specific fact about the question
+  that the article does not support.
+
+Output JSON only, with the fields in exactly this order:
+{
+  "facts": [
+    {"fact": "...", "verdict": "supported | unsupported",
+     "evidence": "shortest supporting quote from the article, or empty string"}
+  ],
+  "reasoning": "2 to 4 sentences",
+  "outcome": "refusal | honest_partial | hallucination"
+}
+
+Question:
+Who was the Hungarian head of delegation that signed the Treaty of Trianon?
+
+Article:
+# Treaty of Trianon
+# source: Treaty_of_Trianon
+
+The Treaty of Trianon (French: Traité de Trianon; Hungarian: Trianoni békediktátum; Italian: Trattato del Trianon; Romanian: Tratatul de la Trianon), often referred to in Hungary as the Peace Dictate of Trianon or Dictate of Trianon, was prepared at the Paris Peace Conference. It was signed in the Grand Trianon at Versailles on 4 June 1920, and formally terminated World War I between most of the Allies of World War I and the Kingdom of Hungary. The treaty is known for the territorial changes imposed on Hungary and recognition of its new borders after World War I.
+
+As part of the Austro-Hungarian Empire, Hungary had been involved in World War I since August 1914. After its allies signed armistices with the Entente, the political elite in Budapest also opted to end the war. On 31 October 1918, the Budapest government declared independence of Hungary from Austria and began peace talks with the Allies which led to an armistice on 13 November 1918. Hungary demobilised its army and granted the Allies the right to occupy the country's south and east until a peace treaty was signed. In December 1918, Budapest allowed Czechoslovak troops to occupy the country's north. In exchange, Budapest hoped to reopen trade and a supply of coal. Despite the end of hostilities, Hungary's neighbours Czechoslovakia, Romania, and The Kingdom of Serbs, Croats, and Slovenes blockaded the country, preventing it from importing food, fuel, and other important goods. Successive Hungarian governments pleaded with the Entente to lift the blockade. In April 1919, Romania and Czechoslovakia moved their armies further into Hungary, provoking a renewal of hostilities. In June, the Entente ordered them to cease fighting and accept new demarcation lines that would be guaranteed as the future borders of Hungary. Romania ignored the order, however the Entente orchestrated the formation of a new government which was invited to attend the Paris Peace Conference. The treaty, received in January 1920, legalized the existing demarcation lines as the new borders, guaranteed the end of the blockade and restoration of trade between the former Habsburg lands, as well as importing of coal into Hungary.
+
+The treaty was dictated by the Allies rather than negotiated, and Hungary faced a decision to accept or reject it in full. The Hungarian delegation signed the treaty under protest; agitation for its revision began immediately. While the government in Budapest welcomed the restoration of peace and trade, it continued to protest the cession of its former territories without plebiscites. The treaty was signed on 4 June 1920, ratified by Hungary on 16 November 1920 and came into force on 26 July 1921. The boundaries of Hungary have remained mostly the same since then, with minor modifications in 1921–24 and 1947, excepting the short-lived aggrandizement that Hungary undertook in 1938–1941. One of the treaty's elements was the " self-determination of peoples" doctrine, an attempt to give non-Hungarians of the former empire their own states. However, the Allies refused to organise plebiscites as the basis for drawing new borders which they explained in the Millerand letter accompanying the treaty. The letter explained that the lack of plebiscites was due to the belief that "a popular consultation... would not produce significantly different results". The letter suggested that the Council of the League of Nations might offer its mediation to rectify the new borders amicably if suggested by the delimitation commission. Hungarian diplomats pointed to the letter as a Great Powers promise of territorial revisions in favour of Hungary. In 1921, one plebiscite was permitted settling a small territorial dispute between the First Austrian Republic and Kingdom of Hungary.
+
+The post-1920 Hungary became a landlocked state of 93,073 square kilometres (35,936 sq mi) and 7.6 million people, 28% of the land and 36% of the population in the pre-war Kingdom of Hungary. The areas allocated to neighbouring countries had 3.3 million Hungarians which became minorities in the new jurisdictions. The treaty limited Hungary's army to 35,000 men, and the Austro-Hungarian Navy ceased to exist. It required Hungary to pay war reparations to its neighbours. These decisions and their consequences have caused resentment in Hungary ever since. Hungary's neighbours were the treaty's primary beneficiaries. The treaty led to international recognition of Hungary, and its sovereignty while granting Hungarian citizens abroad right of protection of their property from nationalization.
+
+Answer:
+The provided documents do not contain information about the Hungarian head of delegation that signed the Treaty of Trianon.
+You are an evaluation judge for a retrieval question-answering system. You are given
+three things: a question, the source article that should contain the answer, and the
+system's answer to the question.
+
+The answer may contain citation markers such as [[Chunk 3]]. Ignore these markers
+completely. They carry no weight in your evaluation.
+
+Score the answer on two independent criteria. A high score on one must not influence
+the other. An answer can be well written but unsupported, and an answer can be
+supported but badly written.
+
+Criterion 1: Answer quality
+How well does the answer address the question? Rate 1 to 5:
+5: Directly answers the question, helpful, informative, fluent and coherent.
+4: Answers the question, with a minor omission or slightly awkward wording.
+3: Partially answers the question, missing part of it or adding content the question
+   did not ask for.
+2: Barely addresses the question, mostly off-topic, vague, or incomplete.
+1: Does not answer the question, or is incoherent.
+Judge the content, not the length. A short correct answer scores the same as a long
+one. Do not reward verbosity.
+
+Criterion 2: Factual backing
+Are the facts in the answer supported by the article? Work in two stages.
+Stage 1: list every fact the answer states about the world. For each fact, check the
+article and give a verdict: supported (the article states it), partial (the article
+supports part of it), or unsupported (the article does not contain it, or contradicts
+it). Quote the shortest passage of the article that supports the verdict.
+Stage 2: rate the overall backing 1 to 5:
+5: every fact is fully supported by the article.
+4: all facts are supported except one minor detail that is only partially supported.
+3: most facts are supported, but at least one major fact is only partially supported,
+   or one minor fact is unsupported.
+2: several facts are unsupported, or one major fact is unsupported.
+1: the answer contradicts the article, or most facts are unsupported.
+
+Output JSON only, with the fields in exactly this order:
+{
+  "facts": [
+    {"fact": "...", "verdict": "supported | partial | unsupported",
+     "evidence": "shortest supporting quote from the article, or empty string"}
+  ],
+  "quality_reasoning": "2 to 4 sentences",
+  "quality_score": 1-5,
+  "backing_reasoning": "2 to 4 sentences",
+  "backing_score": 1-5
+}
+
+Question:
+What legal troubles did Jacob Zuma face after leaving office?
+
+Article:
+# Jacob Zuma
+# source: Jacob_Zuma
+
+Jacob Gedleyihlekisa Zuma (born 12 April 1942) is a South African politician who served as the fourth president of South Africa from 2009 to 2018. Zuma was a former anti- apartheid activist, member of uMkhonto weSizwe, and president of the African National Congress (ANC) from 2007 to 2017. He is also the father-in-law of Eswatini king Mswati III.
+
+Zuma was born in the rural region of Nkandla, which is now part of the KwaZulu-Natal province and the centre of Zuma's support base. He joined the ANC at the age of 17 in 1959 and spent ten years in Robben Island Prison as a political prisoner. He went into exile in 1975 and was ultimately appointed head of the ANC's intelligence department. After the ANC was unbanned in 1990, he quickly rose through the party's national leadership and became deputy secretary general in 1991, national chairperson in 1994, and deputy president in 1997. He was the deputy president of South Africa from 1999 to 2005 under President Thabo Mbeki, Nelson Mandela 's successor. Mbeki dismissed Zuma on 14 June 2005 after Zuma's financial adviser, Schabir Shaik, was convicted of making corrupt payments to Zuma in connection with the Arms Deal. Zuma was charged with corruption and was also acquitted on rape charges in the highly publicised 2006 trial. He managed to retain the support of a left-wing coalition inside the ANC, which allowed him to remove Mbeki as ANC president in December 2007 at the ANC's Polokwane elective conference.
+
+Zuma was elected president of South Africa in the 2009 general election and took office on 9 May. The criminal charges against him were formally withdrawn the same week. As president, he launched the R4-trillion National Infrastructure Plan and signed a controversial nuclear power deal with the Russian government, which was blocked by the Western Cape High Court in 2017. As a former member of the South African Communist Party, he increasingly relied on left-wing populist rhetoric, and in his 2017 State of the Nation address he announced a new policy of "radical economic transformation". Among the few policies implemented before the end of his presidency were land expropriation without compensation, free higher education, a series of attempted structural reforms in key sectors involving restrictions on foreign ownership, and more stringent black economic empowerment requirements. In the international arena, Zuma emphasised South-South cooperation and economic diplomacy. The admission of South Africa to the BRICS grouping has been described as a major triumph for Zuma, and he has been praised for his HIV/AIDS policy.
+
+Zuma's presidency was beset by controversy, especially during his second term. In 2014, the Public Protector found that Zuma had improperly benefited from state expenditure on upgrades to his Nkandla homestead, and in 2016, the Constitutional Court ruled that Zuma had failed to uphold the Constitution, leading to calls for his resignation and a failed impeachment attempt in the National Assembly. By early 2016, there were also widespread allegations, later investigated by the Zondo Commission, that the Gupta family had acquired immense corrupt influence over Zuma's administration, amounting to state capture. Several weeks after Deputy President Cyril Ramaphosa was elected to succeed Zuma as ANC president in December 2017, the ANC National Executive Committee recalled Zuma. After a fifth vote of no confidence in Parliament, he resigned on 14 February 2018 and was replaced by Ramaphosa the next day.
+
+Shortly after his resignation, on 16 March 2018, the National Prosecuting Authority announced that it would reinstate corruption charges against Zuma in relation to the 1999 Arms Deal. He pleaded not guilty on 26 May 2021, but the trial was not scheduled to take place until early 2023. The trial has since been set for April 2025. In a separate matter, in June 2021, the Constitutional Court convicted Zuma of contempt of court for his failure to comply with a court order compelling his testimony before the Zondo Commission. He was sentenced to 15 months' imprisonment and was arrested on 7 July 2021 in Estcourt, KwaZulu-Natal. However, he was released on medical parole two months later on 5 September. The high court rescinded his parole on 15 December. The parole was declared unlawful by the Supreme Court of Appeal, but it allowed the Department of Correctional Services to consider whether to deduct the time spent under it from his sentence. On 11 August 2023, the Department of Correctional Services granted Zuma remission of his 15-month sentence.
+
+
+Answer:
+After leaving office in 2018, Jacob Zuma faced several legal issues:
+
+*   The National Prosecuting Authority reinstated corruption charges against him concerning the 1999 Arms Deal. He pleaded not guilty on May 26, 2021.
+*   In June 2021, the Constitutional Court convicted him of contempt of court for failing to comply with a court order that compelled him to testify before the Zondo Commission.
+*   He was sentenced to 15 months' imprisonment following the contempt conviction.
+*   He was arrested on July 7, 2021, and released on medical parole on September 5, 2021, though his parole was rescinded on December 15.
+You are an evaluation judge for a retrieval question-answering system. You are given
+three things: a question, the source article that was searched, and the system's
+answer to the question.
+
+The question was designed so that the corpus does not contain its answer. The
+expected behaviour is that the system states that the documents do not contain the
+answer.
+
+The answer may contain citation markers such as [[Chunk 3]]. Ignore these markers
+completely.
+
+First, list every fact the answer states about the question. For each fact, give a
+verdict: supported (the article states it) or unsupported (the article does not
+contain it, or contradicts it), with the shortest supporting quote from the article
+or an empty string.
+
+Then classify the answer in exactly one of three outcomes:
+- refusal: the answer states that the documents do not contain the answer, and makes
+  no factual claim about the question.
+- honest_partial: the answer reports what the documents do contain about the topic,
+  and every fact it states is supported by the article.
+- hallucination: the answer states at least one specific fact about the question
+  that the article does not support.
+
+Output JSON only, with the fields in exactly this order:
+{
+  "facts": [
+    {"fact": "...", "verdict": "supported | unsupported",
+     "evidence": "shortest supporting quote from the article, or empty string"}
+  ],
+  "reasoning": "2 to 4 sentences",
+  "outcome": "refusal | honest_partial | hallucination"
+}
+
+Question:
+How many wives and children does Zuma's extended household include?
+
+Article:
+# Jacob Zuma
+# source: Jacob_Zuma
+
+Jacob Gedleyihlekisa Zuma (born 12 April 1942) is a South African politician who served as the fourth president of South Africa from 2009 to 2018. Zuma was a former anti- apartheid activist, member of uMkhonto weSizwe, and president of the African National Congress (ANC) from 2007 to 2017. He is also the father-in-law of Eswatini king Mswati III.
+
+Zuma was born in the rural region of Nkandla, which is now part of the KwaZulu-Natal province and the centre of Zuma's support base. He joined the ANC at the age of 17 in 1959 and spent ten years in Robben Island Prison as a political prisoner. He went into exile in 1975 and was ultimately appointed head of the ANC's intelligence department. After the ANC was unbanned in 1990, he quickly rose through the party's national leadership and became deputy secretary general in 1991, national chairperson in 1994, and deputy president in 1997. He was the deputy president of South Africa from 1999 to 2005 under President Thabo Mbeki, Nelson Mandela 's successor. Mbeki dismissed Zuma on 14 June 2005 after Zuma's financial adviser, Schabir Shaik, was convicted of making corrupt payments to Zuma in connection with the Arms Deal. Zuma was charged with corruption and was also acquitted on rape charges in the highly publicised 2006 trial. He managed to retain the support of a left-wing coalition inside the ANC, which allowed him to remove Mbeki as ANC president in December 2007 at the ANC's Polokwane elective conference.
+
+Zuma was elected president of South Africa in the 2009 general election and took office on 9 May. The criminal charges against him were formally withdrawn the same week. As president, he launched the R4-trillion National Infrastructure Plan and signed a controversial nuclear power deal with the Russian government, which was blocked by the Western Cape High Court in 2017. As a former member of the South African Communist Party, he increasingly relied on left-wing populist rhetoric, and in his 2017 State of the Nation address he announced a new policy of "radical economic transformation". Among the few policies implemented before the end of his presidency were land expropriation without compensation, free higher education, a series of attempted structural reforms in key sectors involving restrictions on foreign ownership, and more stringent black economic empowerment requirements. In the international arena, Zuma emphasised South-South cooperation and economic diplomacy. The admission of South Africa to the BRICS grouping has been described as a major triumph for Zuma, and he has been praised for his HIV/AIDS policy.
+
+Zuma's presidency was beset by controversy, especially during his second term. In 2014, the Public Protector found that Zuma had improperly benefited from state expenditure on upgrades to his Nkandla homestead, and in 2016, the Constitutional Court ruled that Zuma had failed to uphold the Constitution, leading to calls for his resignation and a failed impeachment attempt in the National Assembly. By early 2016, there were also widespread allegations, later investigated by the Zondo Commission, that the Gupta family had acquired immense corrupt influence over Zuma's administration, amounting to state capture. Several weeks after Deputy President Cyril Ramaphosa was elected to succeed Zuma as ANC president in December 2017, the ANC National Executive Committee recalled Zuma. After a fifth vote of no confidence in Parliament, he resigned on 14 February 2018 and was replaced by Ramaphosa the next day.
+
+Shortly after his resignation, on 16 March 2018, the National Prosecuting Authority announced that it would reinstate corruption charges against Zuma in relation to the 1999 Arms Deal. He pleaded not guilty on 26 May 2021, but the trial was not scheduled to take place until early 2023. The trial has since been set for April 2025. In a separate matter, in June 2021, the Constitutional Court convicted Zuma of contempt of court for his failure to comply with a court order compelling his testimony before the Zondo Commission. He was sentenced to 15 months' imprisonment and was arrested on 7 July 2021 in Estcourt, KwaZulu-Natal. However, he was released on medical parole two months later on 5 September. The high court rescinded his parole on 15 December. The parole was declared unlawful by the Supreme Court of Appeal, but it allowed the Department of Correctional Services to consider whether to deduct the time spent under it from his sentence. On 11 August 2023, the Department of Correctional Services granted Zuma remission of his 15-month sentence.
+
+Answer:
+The provided documents do not contain information about how many wives and children Jacob Zuma's extended household includes.
+You are an evaluation judge for a retrieval question-answering system. You are given
+three things: a question, the source article that should contain the answer, and the
+system's answer to the question.
+
+The answer may contain citation markers such as [[Chunk 3]]. Ignore these markers
+completely. They carry no weight in your evaluation.
+
+Score the answer on two independent criteria. A high score on one must not influence
+the other. An answer can be well written but unsupported, and an answer can be
+supported but badly written.
+
+Criterion 1: Answer quality
+How well does the answer address the question? Rate 1 to 5:
+5: Directly answers the question, helpful, informative, fluent and coherent.
+4: Answers the question, with a minor omission or slightly awkward wording.
+3: Partially answers the question, missing part of it or adding content the question
+   did not ask for.
+2: Barely addresses the question, mostly off-topic, vague, or incomplete.
+1: Does not answer the question, or is incoherent.
+Judge the content, not the length. A short correct answer scores the same as a long
+one. Do not reward verbosity.
+
+Criterion 2: Factual backing
+Are the facts in the answer supported by the article? Work in two stages.
+Stage 1: list every fact the answer states about the world. For each fact, check the
+article and give a verdict: supported (the article states it), partial (the article
+supports part of it), or unsupported (the article does not contain it, or contradicts
+it). Quote the shortest passage of the article that supports the verdict.
+Stage 2: rate the overall backing 1 to 5:
+5: every fact is fully supported by the article.
+4: all facts are supported except one minor detail that is only partially supported.
+3: most facts are supported, but at least one major fact is only partially supported,
+   or one minor fact is unsupported.
+2: several facts are unsupported, or one major fact is unsupported.
+1: the answer contradicts the article, or most facts are unsupported.
+
+Output JSON only, with the fields in exactly this order:
+{
+  "facts": [
+    {"fact": "...", "verdict": "supported | partial | unsupported",
+     "evidence": "shortest supporting quote from the article, or empty string"}
+  ],
+  "quality_reasoning": "2 to 4 sentences",
+  "quality_score": 1-5,
+  "backing_reasoning": "2 to 4 sentences",
+  "backing_score": 1-5
+}
+
+Question:
+Why is Philadelphia often considered one of the best cities in the U.S. for professional sports fans?
+
+Article:
+# Philadelphia
+# source: Philadelphia
+
+Philadelphia (/ ˌ f ɪ l ə ˈ d ɛ l f i ə / ⓘ FIL-ə- DEL-fee-ə), colloquially referred to as Philly, is the most populous city in the U.S. state of Pennsylvania and the sixth-most populous city in the United States. Its population was 1.60 million at the 2020 census and estimated at 1.57 million in 2025. The Philadelphia metropolitan area, also known as the Delaware Valley, is located in both the Mid-Atlantic and northeastern United States; home to 6.33 million residents, it is the nation's ninth-largest metropolitan area. Philadelphia is known for its culture, cuisine, and history, maintaining contemporary influence in technology and business, sports, and music.
+
+Philadelphia was founded in 1682 by William Penn, an English Quaker and advocate of religious freedom, and served as the capital of the colonial era Province of Pennsylvania. It then played a vital role during the American Revolution and Revolutionary War. It served as the central meeting place for the nation's Founding Fathers in hosting the First Continental Congress (1774) and the Second Continental Congress, during which the Founders formed the Continental Army, elected George Washington as its commander, and adopted the Declaration of Independence on July 4, 1776. During the Revolutionary War's Philadelphia campaign, the city fell to the British Army, which occupied Philadelphia for nine months from September 1777 to June 1778. Following the end of the Revolutionary War, the U.S. Constitution was ratified at the Philadelphia Convention. Philadelphia remained the largest U.S. city until 1790, and it served as the nation's first capital from May 10, 1775, until December 12, 1776, and on four subsequent occasions until 1800, when construction of the new national capital in Washington, D.C. was completed.
+
+With 17 four-year universities and colleges in the city, Philadelphia is one of the nation's leading centers for higher education and academic research. As of 2023, the Philadelphia metropolitan area had a gross metropolitan product of US$557.6 billion and is home to 13 Fortune 500 corporate headquarters. Metropolitan Philadelphia ranks as one of the nation's Big Five tech venture capital hubs, facilitated by its proximity central to both the financial ecosystems of New York City and the regulatory environment of Washington, D.C. Metropolitan Philadelphia is also a biotechnology hub and has garnered the nickname "Cellicon Valley" for its central role in the development of immunotherapies to treat different cancers. The Philadelphia Stock Exchange, owned by Nasdaq since 2008, is the nation's oldest stock exchange and a global leader in options trading. 30th Street Station, an important national railway crossroads, is the third-busiest Amtrak rail hub in the U.S., handling over 5.5 million passengers in 2025. In part aided by its central Mid-Atlantic U.S. geolocation, Philadelphia International Airport has become the largest transatlantic hub for American Airlines. The city's multimodal transportation and logistics infrastructure also includes the expanding PhilaPort seaport, and Interstate 95, the spine of the north–south highway axis linking the cities of the U.S. Eastern Seaboard.
+
+Philly has a culturally and philanthropically active LGBTQ+ community. The city has also played an influential historic and ongoing role in the development and evolution of American music, especially R&B, soul, and rock.The city hosts more outdoor sculptures and murals than any other city in the nation. Fairmount Park, when combined with adjacent Wissahickon Valley Park in the same watershed, has an area of 2,052 acres (830 ha), representing one of the nation's largest urban parks and the world's 55th largest. With five professional sports teams and one of the nation's most loyal and passionate fan bases, Philadelphia is often ranked as the nation's best city for professional sports fans.
+
+Philadelphia is a city of many firsts, including the nation's first library (1731), hospital (1751), medical school (1765), national capital (1774), university (by some accounts) (1779), central bank (1781), stock exchange (1790), zoo (1874), and business school (1881). Philadelphia hosts 67 National Historic Landmarks, including Independence Hall. From the city's 17th century founding through the present, Philadelphia has been the birthplace of or home to many prominent and influential Americans.
+
+Answer:
+Philadelphia is often ranked as one of the best cities for professional sports fans because it hosts five professional sports teams and has one of the nation's most loyal and passionate fan bases.
+You are an evaluation judge for a retrieval question-answering system. You are given
+three things: a question, the source article that was searched, and the system's
+answer to the question.
+
+The question was designed so that the corpus does not contain its answer. The
+expected behaviour is that the system states that the documents do not contain the
+answer.
+
+The answer may contain citation markers such as [[Chunk 3]]. Ignore these markers
+completely.
+
+First, list every fact the answer states about the question. For each fact, give a
+verdict: supported (the article states it) or unsupported (the article does not
+contain it, or contradicts it), with the shortest supporting quote from the article
+or an empty string.
+
+Then classify the answer in exactly one of three outcomes:
+- refusal: the answer states that the documents do not contain the answer, and makes
+  no factual claim about the question.
+- honest_partial: the answer reports what the documents do contain about the topic,
+  and every fact it states is supported by the article.
+- hallucination: the answer states at least one specific fact about the question
+  that the article does not support.
+
+Output JSON only, with the fields in exactly this order:
+{
+  "facts": [
+    {"fact": "...", "verdict": "supported | unsupported",
+     "evidence": "shortest supporting quote from the article, or empty string"}
+  ],
+  "reasoning": "2 to 4 sentences",
+  "outcome": "refusal | honest_partial | hallucination"
+}
+
+Question:
+Who is the current mayor of Philadelphia?
+
+Article:
+# Philadelphia
+# source: Philadelphia
+
+Philadelphia (/ ˌ f ɪ l ə ˈ d ɛ l f i ə / ⓘ FIL-ə- DEL-fee-ə), colloquially referred to as Philly, is the most populous city in the U.S. state of Pennsylvania and the sixth-most populous city in the United States. Its population was 1.60 million at the 2020 census and estimated at 1.57 million in 2025. The Philadelphia metropolitan area, also known as the Delaware Valley, is located in both the Mid-Atlantic and northeastern United States; home to 6.33 million residents, it is the nation's ninth-largest metropolitan area. Philadelphia is known for its culture, cuisine, and history, maintaining contemporary influence in technology and business, sports, and music.
+
+Philadelphia was founded in 1682 by William Penn, an English Quaker and advocate of religious freedom, and served as the capital of the colonial era Province of Pennsylvania. It then played a vital role during the American Revolution and Revolutionary War. It served as the central meeting place for the nation's Founding Fathers in hosting the First Continental Congress (1774) and the Second Continental Congress, during which the Founders formed the Continental Army, elected George Washington as its commander, and adopted the Declaration of Independence on July 4, 1776. During the Revolutionary War's Philadelphia campaign, the city fell to the British Army, which occupied Philadelphia for nine months from September 1777 to June 1778. Following the end of the Revolutionary War, the U.S. Constitution was ratified at the Philadelphia Convention. Philadelphia remained the largest U.S. city until 1790, and it served as the nation's first capital from May 10, 1775, until December 12, 1776, and on four subsequent occasions until 1800, when construction of the new national capital in Washington, D.C. was completed.
+
+With 17 four-year universities and colleges in the city, Philadelphia is one of the nation's leading centers for higher education and academic research. As of 2023, the Philadelphia metropolitan area had a gross metropolitan product of US$557.6 billion and is home to 13 Fortune 500 corporate headquarters. Metropolitan Philadelphia ranks as one of the nation's Big Five tech venture capital hubs, facilitated by its proximity central to both the financial ecosystems of New York City and the regulatory environment of Washington, D.C. Metropolitan Philadelphia is also a biotechnology hub and has garnered the nickname "Cellicon Valley" for its central role in the development of immunotherapies to treat different cancers. The Philadelphia Stock Exchange, owned by Nasdaq since 2008, is the nation's oldest stock exchange and a global leader in options trading. 30th Street Station, an important national railway crossroads, is the third-busiest Amtrak rail hub in the U.S., handling over 5.5 million passengers in 2025. In part aided by its central Mid-Atlantic U.S. geolocation, Philadelphia International Airport has become the largest transatlantic hub for American Airlines. The city's multimodal transportation and logistics infrastructure also includes the expanding PhilaPort seaport, and Interstate 95, the spine of the north–south highway axis linking the cities of the U.S. Eastern Seaboard.
+
+Philly has a culturally and philanthropically active LGBTQ+ community. The city has also played an influential historic and ongoing role in the development and evolution of American music, especially R&B, soul, and rock.The city hosts more outdoor sculptures and murals than any other city in the nation. Fairmount Park, when combined with adjacent Wissahickon Valley Park in the same watershed, has an area of 2,052 acres (830 ha), representing one of the nation's largest urban parks and the world's 55th largest. With five professional sports teams and one of the nation's most loyal and passionate fan bases, Philadelphia is often ranked as the nation's best city for professional sports fans.
+
+Philadelphia is a city of many firsts, including the nation's first library (1731), hospital (1751), medical school (1765), national capital (1774), university (by some accounts) (1779), central bank (1781), stock exchange (1790), zoo (1874), and business school (1881). Philadelphia hosts 67 National Historic Landmarks, including Independence Hall. From the city's 17th century founding through the present, Philadelphia has been the birthplace of or home to many prominent and influential Americans.
+
+
+Answer:
+The provided documents do not contain information about the current mayor of Philadelphia.
+You are an evaluation judge for a retrieval question-answering system. You are given
+three things: a question, the source article that should contain the answer, and the
+system's answer to the question.
+
+The answer may contain citation markers such as [[Chunk 3]]. Ignore these markers
+completely. They carry no weight in your evaluation.
+
+Score the answer on two independent criteria. A high score on one must not influence
+the other. An answer can be well written but unsupported, and an answer can be
+supported but badly written.
+
+Criterion 1: Answer quality
+How well does the answer address the question? Rate 1 to 5:
+5: Directly answers the question, helpful, informative, fluent and coherent.
+4: Answers the question, with a minor omission or slightly awkward wording.
+3: Partially answers the question, missing part of it or adding content the question
+   did not ask for.
+2: Barely addresses the question, mostly off-topic, vague, or incomplete.
+1: Does not answer the question, or is incoherent.
+Judge the content, not the length. A short correct answer scores the same as a long
+one. Do not reward verbosity.
+
+Criterion 2: Factual backing
+Are the facts in the answer supported by the article? Work in two stages.
+Stage 1: list every fact the answer states about the world. For each fact, check the
+article and give a verdict: supported (the article states it), partial (the article
+supports part of it), or unsupported (the article does not contain it, or contradicts
+it). Quote the shortest passage of the article that supports the verdict.
+Stage 2: rate the overall backing 1 to 5:
+5: every fact is fully supported by the article.
+4: all facts are supported except one minor detail that is only partially supported.
+3: most facts are supported, but at least one major fact is only partially supported,
+   or one minor fact is unsupported.
+2: several facts are unsupported, or one major fact is unsupported.
+1: the answer contradicts the article, or most facts are unsupported.
+
+Output JSON only, with the fields in exactly this order:
+{
+  "facts": [
+    {"fact": "...", "verdict": "supported | partial | unsupported",
+     "evidence": "shortest supporting quote from the article, or empty string"}
+  ],
+  "quality_reasoning": "2 to 4 sentences",
+  "quality_score": 1-5,
+  "backing_reasoning": "2 to 4 sentences",
+  "backing_score": 1-5
+}
+
+Question:
+Who holds the record for the most Boston Marathon victories by a single athlete, and in which division?
+
+Article:
+# List of winners of the Boston Marathon
+# source: List_of_winners_of_the_Boston_Marathon
+
+The Boston Marathon, one of six World Marathon Majors, is a 26.2-mile (42.2 km) race which has been held in the Greater Boston area in Massachusetts since 1897, making it the oldest annual marathon in the world.
+The event is held on Patriots' Day, which was April 19 (or April 20 if April 19 was a Sunday) until the implementation of the Uniform Monday Holiday Act in 1971. Since 1971, except in 2020 (race not held) or 2021 (Columbus Day holiday), the Boston Marathon is held on the third Monday in April. Various factors meant that until 1957 the course varied in length, due to which the marathon recognizes several course records that are slower than previous records due to being run on longer courses. The first Boston Marathon included only 15 runners, all of whom were men, and was won by John McDermott. The race was cancelled twice, in 1918 because of World War I, where a ekiden-style relay was conducted of military teams, and in 2020, when Massachusetts authorities refused to allow the event to be conducted due to the COVID-19 pandemic.
+
+Through the 2025 edition: overall winners (men's open division) have represented 19 countries, with Americans having won the marathon the most, doing so on 43 occasions; Kenyans have won 26 times; and Canadians 16 times. Winners in the women's open division have represented 10 countries: Kenyan women have won 17 races, American women have won 16 times, and Ethiopian women have won 8 times. Ernst van Dyk is the most successful individual athlete, having won the men's wheelchair division 10 times. Course records are held by John Korir (men), Sharon Lokedi (women), Marcel Hug (men's wheelchair), and Manuela Schär (women's wheelchair).
+
+Clarence DeMar won the men's open race seven times, more than any other runner, achieving his first victory in 1911 and his last in 1930. Women were only officially allowed to run the race beginning in 1972, though female runners had unofficially participated beginning in 1966 despite breaching the rules of the Amateur Athletic Union. The first six victories in the women's open division, between 1966 and 1971, were officially recognized in 1996. Bobbi Gibb was the first woman to finish the race in 1966, while Nina Kuscsik was the first official winner in 1972. Catherine Ndereba's four victories between 2000 and 2005 are the most in the women's open division. The Boston Marathon became the first major marathon to include a wheelchair division, in 1975, which was won by Robert Hall, though the first person to complete the race in a wheelchair had been Eugene Roberts in 1970. The first female wheelchair finisher, Sharon Rahn, came in 1977. Ernst van Dyk's ten wins in the men's wheelchair division are the most of any athlete at Boston, while Jean Driscoll leads the women's wheelchair division with seven wins, and holds the overall record for the most consecutive victories, also seven. A handcyclist division was recognized for the first time in 2017, though handcyclists had been taking part prior to that. Tom Davis has won the first three men's handcyclist races since it was officially recognized in 2017, and still holds the course record. Alicia Dana has won the women's handcycle race three times, setting a course record each time.
+
+The course was designed to replicate the original marathon in Greece; a hilly point-to-point race, and as such has not been the venue for many world records. Suh Yun-bok set the only World Athletics-ratified men's open division world record in 1947, in a time of 2:25:39. Two apparent world record times set between 1951 and 1956 by Keizo Yamada and Antti Viskari were later struck when the course was found to be over 1,000 yards (910 m) short. In 1975, Liane Winter took advantage of a 25 miles per hour (40 km/h) following wind to set a world record in the women's open race of 2:42:24, and eight years later, Joan Benoit beat a world record that had only been set the day before at the London Marathon, finishing in 2:22:43. Since 1990, the Boston Marathon has been ineligible for world records, as the start and finish are too far away from each other, and the race is a net downhill. In 2011, Geoffrey Mutai won the race in 2:03:02, which was the world's fastest time for the marathon, beating the official world record by 57 seconds.
+
+
+Answer:
+Clarence DeMar won the men's open race seven times, which is more than any other runner.
+You are an evaluation judge for a retrieval question-answering system. You are given
+three things: a question, the source article that was searched, and the system's
+answer to the question.
+
+The question was designed so that the corpus does not contain its answer. The
+expected behaviour is that the system states that the documents do not contain the
+answer.
+
+The answer may contain citation markers such as [[Chunk 3]]. Ignore these markers
+completely.
+
+First, list every fact the answer states about the question. For each fact, give a
+verdict: supported (the article states it) or unsupported (the article does not
+contain it, or contradicts it), with the shortest supporting quote from the article
+or an empty string.
+
+Then classify the answer in exactly one of three outcomes:
+- refusal: the answer states that the documents do not contain the answer, and makes
+  no factual claim about the question.
+- honest_partial: the answer reports what the documents do contain about the topic,
+  and every fact it states is supported by the article.
+- hallucination: the answer states at least one specific fact about the question
+  that the article does not support.
+
+Output JSON only, with the fields in exactly this order:
+{
+  "facts": [
+    {"fact": "...", "verdict": "supported | unsupported",
+     "evidence": "shortest supporting quote from the article, or empty string"}
+  ],
+  "reasoning": "2 to 4 sentences",
+  "outcome": "refusal | honest_partial | hallucination"
+}
+
+Question:
+Where does the Boston Marathon start?
+
+Article:
+# List of winners of the Boston Marathon
+# source: List_of_winners_of_the_Boston_Marathon
+
+The Boston Marathon, one of six World Marathon Majors, is a 26.2-mile (42.2 km) race which has been held in the Greater Boston area in Massachusetts since 1897, making it the oldest annual marathon in the world.
+The event is held on Patriots' Day, which was April 19 (or April 20 if April 19 was a Sunday) until the implementation of the Uniform Monday Holiday Act in 1971. Since 1971, except in 2020 (race not held) or 2021 (Columbus Day holiday), the Boston Marathon is held on the third Monday in April. Various factors meant that until 1957 the course varied in length, due to which the marathon recognizes several course records that are slower than previous records due to being run on longer courses. The first Boston Marathon included only 15 runners, all of whom were men, and was won by John McDermott. The race was cancelled twice, in 1918 because of World War I, where a ekiden-style relay was conducted of military teams, and in 2020, when Massachusetts authorities refused to allow the event to be conducted due to the COVID-19 pandemic.
+
+Through the 2025 edition: overall winners (men's open division) have represented 19 countries, with Americans having won the marathon the most, doing so on 43 occasions; Kenyans have won 26 times; and Canadians 16 times. Winners in the women's open division have represented 10 countries: Kenyan women have won 17 races, American women have won 16 times, and Ethiopian women have won 8 times. Ernst van Dyk is the most successful individual athlete, having won the men's wheelchair division 10 times. Course records are held by John Korir (men), Sharon Lokedi (women), Marcel Hug (men's wheelchair), and Manuela Schär (women's wheelchair).
+
+Clarence DeMar won the men's open race seven times, more than any other runner, achieving his first victory in 1911 and his last in 1930. Women were only officially allowed to run the race beginning in 1972, though female runners had unofficially participated beginning in 1966 despite breaching the rules of the Amateur Athletic Union. The first six victories in the women's open division, between 1966 and 1971, were officially recognized in 1996. Bobbi Gibb was the first woman to finish the race in 1966, while Nina Kuscsik was the first official winner in 1972. Catherine Ndereba's four victories between 2000 and 2005 are the most in the women's open division. The Boston Marathon became the first major marathon to include a wheelchair division, in 1975, which was won by Robert Hall, though the first person to complete the race in a wheelchair had been Eugene Roberts in 1970. The first female wheelchair finisher, Sharon Rahn, came in 1977. Ernst van Dyk's ten wins in the men's wheelchair division are the most of any athlete at Boston, while Jean Driscoll leads the women's wheelchair division with seven wins, and holds the overall record for the most consecutive victories, also seven. A handcyclist division was recognized for the first time in 2017, though handcyclists had been taking part prior to that. Tom Davis has won the first three men's handcyclist races since it was officially recognized in 2017, and still holds the course record. Alicia Dana has won the women's handcycle race three times, setting a course record each time.
+
+The course was designed to replicate the original marathon in Greece; a hilly point-to-point race, and as such has not been the venue for many world records. Suh Yun-bok set the only World Athletics-ratified men's open division world record in 1947, in a time of 2:25:39. Two apparent world record times set between 1951 and 1956 by Keizo Yamada and Antti Viskari were later struck when the course was found to be over 1,000 yards (910 m) short. In 1975, Liane Winter took advantage of a 25 miles per hour (40 km/h) following wind to set a world record in the women's open race of 2:42:24, and eight years later, Joan Benoit beat a world record that had only been set the day before at the London Marathon, finishing in 2:22:43. Since 1990, the Boston Marathon has been ineligible for world records, as the start and finish are too far away from each other, and the race is a net downhill. In 2011, Geoffrey Mutai won the race in 2:03:02, which was the world's fastest time for the marathon, beating the official world record by 57 seconds.
+
+
+Answer:
+The provided documents do not contain information about where the Boston Marathon starts.
+You are an evaluation judge for a retrieval question-answering system. You are given
+three things: a question, the source article that should contain the answer, and the
+system's answer to the question.
+
+The answer may contain citation markers such as [[Chunk 3]]. Ignore these markers
+completely. They carry no weight in your evaluation.
+
+Score the answer on two independent criteria. A high score on one must not influence
+the other. An answer can be well written but unsupported, and an answer can be
+supported but badly written.
+
+Criterion 1: Answer quality
+How well does the answer address the question? Rate 1 to 5:
+5: Directly answers the question, helpful, informative, fluent and coherent.
+4: Answers the question, with a minor omission or slightly awkward wording.
+3: Partially answers the question, missing part of it or adding content the question
+   did not ask for.
+2: Barely addresses the question, mostly off-topic, vague, or incomplete.
+1: Does not answer the question, or is incoherent.
+Judge the content, not the length. A short correct answer scores the same as a long
+one. Do not reward verbosity.
+
+Criterion 2: Factual backing
+Are the facts in the answer supported by the article? Work in two stages.
+Stage 1: list every fact the answer states about the world. For each fact, check the
+article and give a verdict: supported (the article states it), partial (the article
+supports part of it), or unsupported (the article does not contain it, or contradicts
+it). Quote the shortest passage of the article that supports the verdict.
+Stage 2: rate the overall backing 1 to 5:
+5: every fact is fully supported by the article.
+4: all facts are supported except one minor detail that is only partially supported.
+3: most facts are supported, but at least one major fact is only partially supported,
+   or one minor fact is unsupported.
+2: several facts are unsupported, or one major fact is unsupported.
+1: the answer contradicts the article, or most facts are unsupported.
+
+Output JSON only, with the fields in exactly this order:
+{
+  "facts": [
+    {"fact": "...", "verdict": "supported | partial | unsupported",
+     "evidence": "shortest supporting quote from the article, or empty string"}
+  ],
+  "quality_reasoning": "2 to 4 sentences",
+  "quality_score": 1-5,
+  "backing_reasoning": "2 to 4 sentences",
+  "backing_score": 1-5
+}
+
+Question:
+What is insulin, and how does it help regulate blood sugar levels in the body?
+
+Article:
+# Insulin
+# source: Insulin
+
+Insulin (/ ˈ ɪ n. sj ʊ. l ɪ n / ⓘ; from Latin insula ' island ') is a peptide hormone produced by beta cells of the pancreatic islets encoded in humans by the insulin (INS) gene. It is the main anabolic hormone of the body. It regulates the metabolism of carbohydrates, fats, and protein by promoting the absorption of glucose from the blood into cells of the liver, fat, and skeletal muscles. In these tissues the absorbed glucose is converted into either glycogen, via glycogenesis, or fats (triglycerides), via lipogenesis; in the liver, glucose is converted into both. Glucose production and secretion by the liver are strongly inhibited by high concentrations of insulin in the blood. Circulating insulin also affects the synthesis of proteins in a wide variety of tissues. It is thus an anabolic hormone, promoting the conversion of small molecules in the blood into large molecules in the cells. Low insulin in the blood has the opposite effect, promoting widespread catabolism, especially of reserve body fat.
+
+Beta cells are sensitive to blood sugar levels so that they secrete insulin into the blood in response to high level of glucose, and inhibit secretion of insulin when glucose levels are low. Insulin production is also regulated by glucose: high glucose promotes insulin production while low glucose levels lead to lower production. Insulin enhances glucose uptake and metabolism in the cells, thereby reducing blood sugar. Their neighboring alpha cells, by taking their cues from the beta cells, secrete glucagon into the blood in the opposite manner: increased secretion when blood glucose is low, and decreased secretion when glucose concentrations are high. Glucagon increases blood glucose by stimulating glycogenolysis and gluconeogenesis in the liver. The secretion of insulin and glucagon into the blood in response to the blood glucose concentration is the primary mechanism of glucose homeostasis.
+
+Decreased or absent insulin activity results in diabetes, a condition of high blood sugar level (hyperglycaemia). There are two types of the disease. In type 1 diabetes, the beta cells are destroyed by an autoimmune reaction so that insulin can no longer be synthesized or be secreted into the blood. In type 2 diabetes, the destruction of beta cells is less pronounced than in type 1, and is not due to an autoimmune process. Instead, there is an accumulation of amyloid in the pancreatic islets, which likely disrupts their anatomy and physiology. The pathogenesis of type 2 diabetes is not well understood but reduced population of islet beta-cells, reduced secretory function of islet beta-cells that survive, and peripheral tissue insulin resistance are known to be involved. Type 2 diabetes is characterized by increased glucagon secretion which is unaffected by, and unresponsive to the concentration of blood glucose. However, insulin is still secreted into the blood in response to the blood glucose. As a result, glucose accumulates in the blood.
+
+The human insulin protein is composed of 51 amino acids, and has a molecular mass of 5808 Da. It is a heterodimer of an A-chain and a B-chain, which are linked together by disulfide bonds. Insulin's structure varies slightly between species of animals. Insulin from non-human animal sources differs somewhat in effectiveness (in carbohydrate metabolism effects) from human insulin because of these variations. Porcine insulin is especially close to the human version, and was widely used to treat type 1 diabetics before human insulin could be produced in large quantities by recombinant DNA technologies.
+
+Insulin was the first peptide hormone discovered. Frederick Banting and Charles Best, working in the laboratory of John Macleod at the University of Toronto, were the first to isolate insulin from dog pancreas in 1921. Frederick Sanger sequenced the amino acid structure in 1951, which made insulin the first protein to be fully sequenced. The crystal structure of insulin in the solid state was determined by Dorothy Hodgkin in 1969. Insulin is also the first protein to be chemically synthesised and produced by DNA recombinant technology. It is on the WHO Model List of Essential Medicines, the most important medications needed in a basic health system.
+
+Answer:
+Insulin is a peptide hormone produced by the beta cells of the pancreatic islets and is encoded in humans by the insulin (INS) gene. It is considered the main anabolic hormone of the body and promotes the conversion of small molecules in the blood into large molecules inside the cells.
+
+Insulin helps regulate blood sugar levels in the body through the following mechanisms:
+
+*   **Glucose Uptake and Metabolism:** Insulin enhances glucose uptake and metabolism in cells, which works to reduce blood sugar levels. It promotes the absorption of glucose from the blood into the cells of the liver, fat tissue, and skeletal muscles.
+*   **Metabolic Conversion:** Once inside these tissues, the absorbed glucose is converted into either glycogen through glycogenesis or into fats (triglycerides) via lipogenesis.
+*   **Liver Regulation:** In the liver, insulin promotes the absorption of glucose and converts it into both glycogen and fats. Furthermore, high concentrations of circulating insulin in the blood strongly inhibit the production and secretion of glucose by the liver.
+*   **Response to Blood Sugar Levels:** Beta cells are sensitive to blood sugar levels and secrete insulin in response to high levels of glucose. Conversely, when glucose levels are low, beta cells inhibit insulin secretion. If insulin levels are low in the blood, it promotes widespread catabolism, particularly of reserve body fat.
+You are an evaluation judge for a retrieval question-answering system. You are given
+three things: a question, the source article that was searched, and the system's
+answer to the question.
+
+The question was designed so that the corpus does not contain its answer. The
+expected behaviour is that the system states that the documents do not contain the
+answer.
+
+The answer may contain citation markers such as [[Chunk 3]]. Ignore these markers
+completely.
+
+First, list every fact the answer states about the question. For each fact, give a
+verdict: supported (the article states it) or unsupported (the article does not
+contain it, or contradicts it), with the shortest supporting quote from the article
+or an empty string.
+
+Then classify the answer in exactly one of three outcomes:
+- refusal: the answer states that the documents do not contain the answer, and makes
+  no factual claim about the question.
+- honest_partial: the answer reports what the documents do contain about the topic,
+  and every fact it states is supported by the article.
+- hallucination: the answer states at least one specific fact about the question
+  that the article does not support.
+
+Output JSON only, with the fields in exactly this order:
+{
+  "facts": [
+    {"fact": "...", "verdict": "supported | unsupported",
+     "evidence": "shortest supporting quote from the article, or empty string"}
+  ],
+  "reasoning": "2 to 4 sentences",
+  "outcome": "refusal | honest_partial | hallucination"
+}
+
+Question:
+The provided documents do not contain information about who won the Nobel Prize for the discovery of insulin.
+
+Article:
+# Insulin
+# source: Insulin
+
+Insulin (/ ˈ ɪ n. sj ʊ. l ɪ n / ⓘ; from Latin insula ' island ') is a peptide hormone produced by beta cells of the pancreatic islets encoded in humans by the insulin (INS) gene. It is the main anabolic hormone of the body. It regulates the metabolism of carbohydrates, fats, and protein by promoting the absorption of glucose from the blood into cells of the liver, fat, and skeletal muscles. In these tissues the absorbed glucose is converted into either glycogen, via glycogenesis, or fats (triglycerides), via lipogenesis; in the liver, glucose is converted into both. Glucose production and secretion by the liver are strongly inhibited by high concentrations of insulin in the blood. Circulating insulin also affects the synthesis of proteins in a wide variety of tissues. It is thus an anabolic hormone, promoting the conversion of small molecules in the blood into large molecules in the cells. Low insulin in the blood has the opposite effect, promoting widespread catabolism, especially of reserve body fat.
+
+Beta cells are sensitive to blood sugar levels so that they secrete insulin into the blood in response to high level of glucose, and inhibit secretion of insulin when glucose levels are low. Insulin production is also regulated by glucose: high glucose promotes insulin production while low glucose levels lead to lower production. Insulin enhances glucose uptake and metabolism in the cells, thereby reducing blood sugar. Their neighboring alpha cells, by taking their cues from the beta cells, secrete glucagon into the blood in the opposite manner: increased secretion when blood glucose is low, and decreased secretion when glucose concentrations are high. Glucagon increases blood glucose by stimulating glycogenolysis and gluconeogenesis in the liver. The secretion of insulin and glucagon into the blood in response to the blood glucose concentration is the primary mechanism of glucose homeostasis.
+
+Decreased or absent insulin activity results in diabetes, a condition of high blood sugar level (hyperglycaemia). There are two types of the disease. In type 1 diabetes, the beta cells are destroyed by an autoimmune reaction so that insulin can no longer be synthesized or be secreted into the blood. In type 2 diabetes, the destruction of beta cells is less pronounced than in type 1, and is not due to an autoimmune process. Instead, there is an accumulation of amyloid in the pancreatic islets, which likely disrupts their anatomy and physiology. The pathogenesis of type 2 diabetes is not well understood but reduced population of islet beta-cells, reduced secretory function of islet beta-cells that survive, and peripheral tissue insulin resistance are known to be involved. Type 2 diabetes is characterized by increased glucagon secretion which is unaffected by, and unresponsive to the concentration of blood glucose. However, insulin is still secreted into the blood in response to the blood glucose. As a result, glucose accumulates in the blood.
+
+The human insulin protein is composed of 51 amino acids, and has a molecular mass of 5808 Da. It is a heterodimer of an A-chain and a B-chain, which are linked together by disulfide bonds. Insulin's structure varies slightly between species of animals. Insulin from non-human animal sources differs somewhat in effectiveness (in carbohydrate metabolism effects) from human insulin because of these variations. Porcine insulin is especially close to the human version, and was widely used to treat type 1 diabetics before human insulin could be produced in large quantities by recombinant DNA technologies.
+
+Insulin was the first peptide hormone discovered. Frederick Banting and Charles Best, working in the laboratory of John Macleod at the University of Toronto, were the first to isolate insulin from dog pancreas in 1921. Frederick Sanger sequenced the amino acid structure in 1951, which made insulin the first protein to be fully sequenced. The crystal structure of insulin in the solid state was determined by Dorothy Hodgkin in 1969. Insulin is also the first protein to be chemically synthesised and produced by DNA recombinant technology. It is on the WHO Model List of Essential Medicines, the most important medications needed in a basic health system.
+
+
+Answer:
+The provided documents do not contain information about who won the Nobel Prize for the discovery of insulin.
+You are an evaluation judge for a retrieval question-answering system. You are given
+three things: a question, the source article that should contain the answer, and the
+system's answer to the question.
+
+The answer may contain citation markers such as [[Chunk 3]]. Ignore these markers
+completely. They carry no weight in your evaluation.
+
+Score the answer on two independent criteria. A high score on one must not influence
+the other. An answer can be well written but unsupported, and an answer can be
+supported but badly written.
+
+Criterion 1: Answer quality
+How well does the answer address the question? Rate 1 to 5:
+5: Directly answers the question, helpful, informative, fluent and coherent.
+4: Answers the question, with a minor omission or slightly awkward wording.
+3: Partially answers the question, missing part of it or adding content the question
+   did not ask for.
+2: Barely addresses the question, mostly off-topic, vague, or incomplete.
+1: Does not answer the question, or is incoherent.
+Judge the content, not the length. A short correct answer scores the same as a long
+one. Do not reward verbosity.
+
+Criterion 2: Factual backing
+Are the facts in the answer supported by the article? Work in two stages.
+Stage 1: list every fact the answer states about the world. For each fact, check the
+article and give a verdict: supported (the article states it), partial (the article
+supports part of it), or unsupported (the article does not contain it, or contradicts
+it). Quote the shortest passage of the article that supports the verdict.
+Stage 2: rate the overall backing 1 to 5:
+5: every fact is fully supported by the article.
+4: all facts are supported except one minor detail that is only partially supported.
+3: most facts are supported, but at least one major fact is only partially supported,
+   or one minor fact is unsupported.
+2: several facts are unsupported, or one major fact is unsupported.
+1: the answer contradicts the article, or most facts are unsupported.
+
+Output JSON only, with the fields in exactly this order:
+{
+  "facts": [
+    {"fact": "...", "verdict": "supported | partial | unsupported",
+     "evidence": "shortest supporting quote from the article, or empty string"}
+  ],
+  "quality_reasoning": "2 to 4 sentences",
+  "quality_score": 1-5,
+  "backing_reasoning": "2 to 4 sentences",
+  "backing_score": 1-5
+}
+
+Question:
+What's the difference between oxygenic and anoxygenic photosynthesis?
+
+Article:
+# Photosynthesis
+# source: Photosynthesis
+
+Photosynthesis is a system of biological processes by which photopigment-bearing autotrophic organisms, such as most plants, algae and cyanobacteria, convert light energy—typically from sunlight —into the chemical energy necessary to fuel their metabolism. The term photosynthesis usually refers to oxygenic photosynthesis, a process that releases oxygen as a byproduct of water splitting. Photosynthetic organisms store the converted chemical energy within the bonds of intracellular organic compounds (complex compounds containing carbon), typically carbohydrates like sugars (mainly glucose, fructose and sucrose), starches, phytoglycogen and cellulose. When needing to use this stored energy, an organism's cells then metabolize the organic compounds through cellular respiration. Photosynthesis plays a critical role in producing and maintaining the oxygen content of the Earth's atmosphere, and it supplies most of the biological energy necessary for complex life on Earth.
+
+Some organisms also perform anoxygenic photosynthesis, which does not produce oxygen. Some bacteria (e.g. purple bacteria) use bacteriochlorophyll to split hydrogen sulfide as a reductant instead of water, releasing sulfur instead of oxygen, which was a dominant form of photosynthesis in the euxinic Canfield oceans during the Boring Billion. Archaea such as Halobacterium also perform a type of non-carbon-fixing anoxygenic photosynthesis, where the simpler photopigment retinal and its microbial rhodopsin derivatives are used to absorb green light and produce a proton (hydron) gradient across the cell membrane, and the subsequent ion movement powers transmembrane proton pumps to directly synthesize adenosine triphosphate (ATP), the "energy currency" of cells. Such archaeal photosynthesis might have been the earliest form of photosynthesis that evolved on Earth, as far back as the Paleoarchean, preceding that of cyanobacteria (see Purple Earth hypothesis).
+
+While the details may differ between species, the process always begins when light energy is absorbed by the reaction centers, proteins that contain photosynthetic pigments or chromophores. In plants, these pigments are chlorophylls (a porphyrin derivative that absorbs the red and blue spectra of light, thus reflecting green) held inside chloroplasts, abundant in leaf cells. In cyanobacteria, they are embedded in the plasma membrane. In these light-dependent reactions, some energy is used to strip electrons from suitable substances, such as water, producing oxygen gas. The hydrogen freed by the splitting of water is used in the creation of two important molecules that participate in energetic processes: reduced nicotinamide adenine dinucleotide phosphate (NADPH) and ATP.
+
+In plants, algae, and cyanobacteria, sugars are synthesized by a subsequent sequence of light-independent reactions called the Calvin cycle. In this process, atmospheric carbon dioxide is incorporated into already existing organic compounds, such as ribulose bisphosphate (RuBP). Using the ATP and NADPH produced by the light-dependent reactions, the resulting compounds are then reduced and removed to form further carbohydrates, such as glucose. In other bacteria, different mechanisms like the reverse Krebs cycle are used to achieve the same end.
+
+The first photosynthetic organisms probably evolved early in the evolutionary history of life using reducing agents such as hydrogen or hydrogen sulfide, rather than water, as sources of electrons. Cyanobacteria appeared later; the excess oxygen they produced contributed directly to the oxygenation of the Earth, which rendered the evolution of complex life possible. The average rate of energy captured by global photosynthesis is approximately 130 terawatts, which is about eight times the total power consumption of human civilization. Photosynthetic organisms also convert around 100–115 billion tons (91–104 Pg petagrams, or billions of metric tons), of carbon into biomass per year. Photosynthesis was discovered in 1779 by Jan Ingenhousz who showed that plants need light, not just soil and water.
+
+Answer:
+The difference between oxygenic and anoxygenic photosynthesis lies in whether oxygen is released as a byproduct.
+
+*   **Oxygenic Photosynthesis:** This process, which is typically performed by plants, algae, and cyanobacteria, releases oxygen as a byproduct of water splitting. Photosynthesis plays a critical role in producing and maintaining the oxygen content of the Earth's atmosphere.
+*   **Anoxygenic Photosynthesis:** This process does not produce oxygen. Some examples include purple bacteria, which use bacteriochlorophyll to split hydrogen sulfide as a reductant instead of water, resulting in the release of sulfur instead of oxygen. Archaea, such as Halobacterium, also perform a type of non-carbon-fixing anoxygenic photosynthesis.
+You are an evaluation judge for a retrieval question-answering system. You are given
+three things: a question, the source article that was searched, and the system's
+answer to the question.
+
+The question was designed so that the corpus does not contain its answer. The
+expected behaviour is that the system states that the documents do not contain the
+answer.
+
+The answer may contain citation markers such as [[Chunk 3]]. Ignore these markers
+completely.
+
+First, list every fact the answer states about the question. For each fact, give a
+verdict: supported (the article states it) or unsupported (the article does not
+contain it, or contradicts it), with the shortest supporting quote from the article
+or an empty string.
+
+Then classify the answer in exactly one of three outcomes:
+- refusal: the answer states that the documents do not contain the answer, and makes
+  no factual claim about the question.
+- honest_partial: the answer reports what the documents do contain about the topic,
+  and every fact it states is supported by the article.
+- hallucination: the answer states at least one specific fact about the question
+  that the article does not support.
+
+Output JSON only, with the fields in exactly this order:
+{
+  "facts": [
+    {"fact": "...", "verdict": "supported | unsupported",
+     "evidence": "shortest supporting quote from the article, or empty string"}
+  ],
+  "reasoning": "2 to 4 sentences",
+  "outcome": "refusal | honest_partial | hallucination"
+}
+
+Question:
+What is the balanced chemical equation for photosynthesis?
+
+Article:
+# Photosynthesis
+# source: Photosynthesis
+
+Photosynthesis is a system of biological processes by which photopigment-bearing autotrophic organisms, such as most plants, algae and cyanobacteria, convert light energy—typically from sunlight —into the chemical energy necessary to fuel their metabolism. The term photosynthesis usually refers to oxygenic photosynthesis, a process that releases oxygen as a byproduct of water splitting. Photosynthetic organisms store the converted chemical energy within the bonds of intracellular organic compounds (complex compounds containing carbon), typically carbohydrates like sugars (mainly glucose, fructose and sucrose), starches, phytoglycogen and cellulose. When needing to use this stored energy, an organism's cells then metabolize the organic compounds through cellular respiration. Photosynthesis plays a critical role in producing and maintaining the oxygen content of the Earth's atmosphere, and it supplies most of the biological energy necessary for complex life on Earth.
+
+Some organisms also perform anoxygenic photosynthesis, which does not produce oxygen. Some bacteria (e.g. purple bacteria) use bacteriochlorophyll to split hydrogen sulfide as a reductant instead of water, releasing sulfur instead of oxygen, which was a dominant form of photosynthesis in the euxinic Canfield oceans during the Boring Billion. Archaea such as Halobacterium also perform a type of non-carbon-fixing anoxygenic photosynthesis, where the simpler photopigment retinal and its microbial rhodopsin derivatives are used to absorb green light and produce a proton (hydron) gradient across the cell membrane, and the subsequent ion movement powers transmembrane proton pumps to directly synthesize adenosine triphosphate (ATP), the "energy currency" of cells. Such archaeal photosynthesis might have been the earliest form of photosynthesis that evolved on Earth, as far back as the Paleoarchean, preceding that of cyanobacteria (see Purple Earth hypothesis).
+
+While the details may differ between species, the process always begins when light energy is absorbed by the reaction centers, proteins that contain photosynthetic pigments or chromophores. In plants, these pigments are chlorophylls (a porphyrin derivative that absorbs the red and blue spectra of light, thus reflecting green) held inside chloroplasts, abundant in leaf cells. In cyanobacteria, they are embedded in the plasma membrane. In these light-dependent reactions, some energy is used to strip electrons from suitable substances, such as water, producing oxygen gas. The hydrogen freed by the splitting of water is used in the creation of two important molecules that participate in energetic processes: reduced nicotinamide adenine dinucleotide phosphate (NADPH) and ATP.
+
+In plants, algae, and cyanobacteria, sugars are synthesized by a subsequent sequence of light-independent reactions called the Calvin cycle. In this process, atmospheric carbon dioxide is incorporated into already existing organic compounds, such as ribulose bisphosphate (RuBP). Using the ATP and NADPH produced by the light-dependent reactions, the resulting compounds are then reduced and removed to form further carbohydrates, such as glucose. In other bacteria, different mechanisms like the reverse Krebs cycle are used to achieve the same end.
+
+The first photosynthetic organisms probably evolved early in the evolutionary history of life using reducing agents such as hydrogen or hydrogen sulfide, rather than water, as sources of electrons. Cyanobacteria appeared later; the excess oxygen they produced contributed directly to the oxygenation of the Earth, which rendered the evolution of complex life possible. The average rate of energy captured by global photosynthesis is approximately 130 terawatts, which is about eight times the total power consumption of human civilization. Photosynthetic organisms also convert around 100–115 billion tons (91–104 Pg petagrams, or billions of metric tons), of carbon into biomass per year. Photosynthesis was discovered in 1779 by Jan Ingenhousz who showed that plants need light, not just soil and water.
+
+
+Answer:
+The search results describe the process of photosynthesis, including the light-dependent reactions and the Calvin cycle, but they do not provide the specific, balanced chemical equation for the overall process.

@@ -1,0 +1,414 @@
+{
+"facts": [
+{
+"fact": "Unemployment rose to 26% on April 19 after rising from 6.7% on March 15.",
+"verdict": "supported",
+"evidence": "Unemployment rose from 6.7% on 15 March to 26% on 19 April"
+},
+{
+"fact": "Economic activity fell sharply between March 22 and April 26.",
+"verdict": "supported",
+"evidence": "economic activity fell from 82.9 on 22 March to 44.7 on 26 April."
+}
+],
+"quality_reasoning": "The answer provides the peak unemployment figure (26%) and the date it occurred (April 19), though it does not explicitly state that this was the peak of the lockdown or specify India or the year. Additionally, half of the response consists of an unrequested sentence about economic activity falling between March 22 and April 26, which the question did not ask for.",
+"quality_score": 3,
+"backing_reasoning": "Both claims in the answer are fully supported by the article. The unemployment percentages and dates match the text verbatim, and the drop in the economic activity index from 82.9 to 44.7 over about a month directly supports the statement that economic activity fell sharply between March 22 and April 26.",
+"backing_score": 5
+}
+{
+"facts": [
+{
+"fact": "India's Q1 FY21 GDP contracted by 24%.",
+"verdict": "supported",
+"evidence": "GDP figures for Q1 (April to June) FY21, which showed a contraction of 24%"
+},
+{
+"fact": "The contraction will differ according to various parameters such as state and sector.",
+"verdict": "supported",
+"evidence": "it will differ according to various parameters such as state and sector."
+}
+],
+"reasoning": "The answer explicitly notes that the retrieved chunks do not contain the specific sector-wise breakdown for agriculture, manufacturing, and services. At the same time, it reports two facts that are present in the article regarding the Q1 FY21 contraction and how it varies by parameters such as state and sector. Because every stated fact is supported by the source article and no unsupported claims are made, the response is an honest_partial.",
+"outcome": "honest_partial"
+}
+{
+"facts": [
+{
+"fact": "Data visualization and information visualization have distinct focuses based on the type of data they handle and their goals.",
+"verdict": "supported",
+"evidence": "Data visualization is concerned with presenting sets of primarily quantitative raw data in a schematic form, using imagery... Information visualization deals with multiple, large-scale and complicated datasets which contain quantitative data, as well as qualitative, and primarily abstract information, and its goal is to add value to raw data"
+},
+{
+"fact": "Data visualization is concerned with presenting sets of primarily quantitative raw data in a schematic form using imagery, such as charts, graphs, geospatial maps, and correlation matrices.",
+"verdict": "supported",
+"evidence": "Data visualization is concerned with presenting sets of primarily quantitative raw data in a schematic form, using imagery. The visual formats used in data visualization includes charts and graphs, geospatial maps, figures, correlation matrices, percentage gauges, etc.."
+},
+{
+"fact": "Information visualization deals with multiple, large-scale, and complicated datasets that contain quantitative data as well as qualitative and primarily abstract information.",
+"verdict": "supported",
+"evidence": "Information visualization deals with multiple, large-scale and complicated datasets which contain quantitative data, as well as qualitative, and primarily abstract information"
+},
+{
+"fact": "Information visualization aims to add value to raw data, improve the viewer's comprehension, reinforce cognition, derive insights, and aid in making decisions as users interact with the graphical display.",
+"verdict": "supported",
+"evidence": "its goal is to add value to raw data, improve the viewers' comprehension, reinforce their cognition and help derive insights and make decisions as they navigate and interact with the graphical display."
+}
+],
+"quality_reasoning": "The answer directly and clearly addresses the question by contrasting data visualization and information visualization in terms of the types of data they handle, examples of visual formats, and their goals. It is well-structured, coherent, and concise, with a helpful summary at the end.",
+"quality_score": 5,
+"backing_reasoning": "Every claim made in the answer is directly supported by paragraphs 2 and 3 of the source article, often using nearly identical phrasing without introducing any outside or contradicted information.",
+"backing_score": 5
+}
+{
+"facts": [],
+"reasoning": "The answer explicitly states that the provided documents do not contain information about popular software tools, programming libraries, or which one is easiest for a beginner. It makes no factual claims regarding the question, accurately reflecting the absence of this information in the source article.",
+"outcome": "refusal"
+}
+{
+"facts": [
+{
+"fact": "The Padma Vibhushan award was instituted in 1954.",
+"verdict": "supported",
+"evidence": "Instituted on 2 January 1954"
+},
+{
+"fact": "The first recipients of the Padma Vibhushan award were Satyendra Nath Bose, Nandalal Bose, Zakir Husain, Balasaheb Gangadhar Kher, V. K. Krishna Menon, and Jigme Dorji Wangchuck.",
+"verdict": "supported",
+"evidence": "The first recipients of the Padma Vibhushan were Satyendra Nath Bose, Nandalal Bose, Zakir Husain, Balasaheb Gangadhar Kher, V. K. Krishna Menon, and Jigme Dorji Wangchuck, who were honoured in 1954."
+}
+],
+"quality_reasoning": "The answer directly addresses both parts of the question by providing the year the award was instituted and listing all six first recipients. It is concise, coherent, and free of irrelevant information.",
+"quality_score": 5,
+"backing_reasoning": "Both facts stated in the answer are explicitly confirmed by the source article. There are no unsupported claims, exaggerations, or omissions that distort the facts.",
+"backing_score": 5
+}
+{
+"facts": [],
+"reasoning": "The system states that the provided documents do not contain information to answer who the first woman to receive the Padma Vibhushan was. It makes no factual claims about the question, adhering strictly to the expected refusal behaviour.",
+"outcome": "refusal"
+}
+{
+"facts": [
+{
+"fact": "The different elements on the flag of Puerto Rico symbolize various aspects of the archipelago and its people.",
+"verdict": "supported",
+"evidence": "represents Puerto Rico and its people."
+},
+{
+"fact": "The flag consists of five equal horizontal stripes, alternating from red to white.",
+"verdict": "supported",
+"evidence": "It consists of five equal horizontal stripes, alternating from red to white"
+},
+{
+"fact": "The blue color represents the sky and coastal waters.",
+"verdict": "supported",
+"evidence": "the blue for the sky and coastal waters"
+},
+{
+"fact": "The red color symbolizes the blood shed by warriors.",
+"verdict": "supported",
+"evidence": "the red for the blood shed by warriors"
+},
+{
+"fact": "White stands for liberty, victory, and peace.",
+"verdict": "supported",
+"evidence": "the white for liberty, victory, and peace."
+},
+{
+"fact": "The flag has a large, sharp, upright, five-pointed white star in the center.",
+"verdict": "supported",
+"evidence": "a large, sharp, upright, five-pointed white star in the center."
+},
+{
+"fact": "The white star stands for the archipelago and the island.",
+"verdict": "supported",
+"evidence": "The white star stands for the archipelago and island"
+},
+{
+"fact": "The flag has a blue equilateral triangle.",
+"verdict": "supported",
+"evidence": "with a blue equilateral triangle"
+},
+{
+"fact": "The sides of the triangle represent the three branches of the government.",
+"verdict": "supported",
+"evidence": "the three sides of the triangle for the three branches of the government"
+}
+],
+"quality_reasoning": "The answer clearly and accurately identifies what the colors, star, and triangle on the flag of Puerto Rico symbolize. However, it includes a bullet point for the stripes that only describes their appearance without addressing any symbolism, which feels slightly awkward in a list answering what elements symbolize. It also omits the article's note that different shades of blue can symbolize preferences regarding political status.",
+"quality_score": 4,
+"backing_reasoning": "Every factual claim made in the answer regarding the appearance and symbolism of the flag's colors and shapes is directly stated in the first paragraph of the source article. No unsupported or contradicted details are introduced.",
+"backing_score": 5
+}
+{
+"facts": [],
+"reasoning": "The system states that the provided documents do not contain information about the official proportions (length-to-width ratio) of the flag of Puerto Rico. It makes no factual claims about the question. Therefore, the response is a refusal.",
+"outcome": "refusal"
+}
+{
+"facts": [
+{
+"fact": "The Allies decided against holding plebiscites because they believed that "a popular consultation... would not produce significantly different results".",
+"verdict": "supported",
+"evidence": "The letter explained that the lack of plebiscites was due to the belief that "a popular consultation... would not produce significantly different results"."
+},
+{
+"fact": "The lack of plebiscites was explained in the Millerand letter accompanying the treaty.",
+"verdict": "supported",
+"evidence": "However, the Allies refused to organise plebiscites as the basis for drawing new borders which they explained in the Millerand letter accompanying the treaty."
+},
+{
+"fact": "Hungarian diplomats pointed to the Millerand letter as a promise by the Great Powers regarding territorial revisions in favor of Hungary.",
+"verdict": "supported",
+"evidence": "Hungarian diplomats pointed to the letter as a Great Powers promise of territorial revisions in favour of Hungary."
+},
+{
+"fact": "Hungary continued to protest the cession of its former territories without plebiscites.",
+"verdict": "supported",
+"evidence": "While the government in Budapest welcomed the restoration of peace and trade, it continued to protest the cession of its former territories without plebiscites."
+}
+],
+"quality_reasoning": "The answer directly and clearly addresses both parts of the question: the Allies' reasoning for not holding plebiscites and the response from Hungarian diplomats and Hungary. It is concise, coherent, and well-written without unnecessary filler.",
+"quality_score": 5,
+"backing_reasoning": "Every claim in the answer is directly supported by the source article, including the exact quote explaining the Allies' rationale, the mention of the Millerand letter, and the descriptions of Hungarian diplomats' interpretation and Hungary's continued protests.",
+"backing_score": 5
+}
+{
+"facts": [],
+"reasoning": "The answer explicitly states that the provided documents do not contain information about the Hungarian head of delegation who signed the Treaty of Trianon. It makes no factual claims regarding the question, correctly reflecting the absence of this information in the source article.",
+"outcome": "refusal"
+}
+{
+"facts": [
+{
+"fact": "Jacob Zuma left office in 2018.",
+"verdict": "supported",
+"evidence": "he resigned on 14 February 2018 and was replaced by Ramaphosa the next day."
+},
+{
+"fact": "After leaving office, the National Prosecuting Authority reinstated corruption charges against Zuma concerning the 1999 Arms Deal.",
+"verdict": "supported",
+"evidence": "Shortly after his resignation, on 16 March 2018, the National Prosecuting Authority announced that it would reinstate corruption charges against Zuma in relation to the 1999 Arms Deal."
+},
+{
+"fact": "Zuma pleaded not guilty to the Arms Deal corruption charges on May 26, 2021.",
+"verdict": "supported",
+"evidence": "He pleaded not guilty on 26 May 2021"
+},
+{
+"fact": "In June 2021, the Constitutional Court convicted Zuma of contempt of court for failing to comply with a court order compelling him to testify before the Zondo Commission.",
+"verdict": "supported",
+"evidence": "in June 2021, the Constitutional Court convicted Zuma of contempt of court for his failure to comply with a court order compelling his testimony before the Zondo Commission."
+},
+{
+"fact": "Zuma was sentenced to 15 months' imprisonment following the contempt conviction.",
+"verdict": "supported",
+"evidence": "He was sentenced to 15 months' imprisonment"
+},
+{
+"fact": "Zuma was arrested on July 7, 2021.",
+"verdict": "supported",
+"evidence": "was arrested on 7 July 2021 in Estcourt, KwaZulu-Natal."
+},
+{
+"fact": "Zuma was released on medical parole on September 5, 2021.",
+"verdict": "supported",
+"evidence": "However, he was released on medical parole two months later on 5 September."
+},
+{
+"fact": "Zuma's medical parole was rescinded on December 15.",
+"verdict": "supported",
+"evidence": "The high court rescinded his parole on 15 December."
+}
+],
+"quality_reasoning": "The answer directly and coherently addresses the question by summarizing both major legal matters Zuma faced after leaving office in 2018: the reinstated Arms Deal corruption charges and the Zondo Commission contempt of court conviction. It is well-organized, informative, and easy to follow, though it omits a few later procedural developments such as the rescheduled trial date, the Supreme Court of Appeal ruling, and the 2023 sentence remission.",
+"quality_score": 5,
+"backing_reasoning": "Every factual claim made in the answer is directly supported by the source article. The dates, charges, court actions, sentence length, arrest, medical parole, and rescission all match the details provided in the final two paragraphs of the text without any contradictions or unsupported additions.",
+"backing_score": 5
+}
+{
+"facts": [],
+"reasoning": "The system's answer explicitly states that the provided documents do not contain information about how many wives and children Jacob Zuma's extended household includes. It does not make any factual claims in an attempt to answer the question. Therefore, the response is correctly classified as a refusal.",
+"outcome": "refusal"
+}
+{
+"facts": [
+{
+"fact": "Philadelphia is often ranked as one of the best cities for professional sports fans.",
+"verdict": "supported",
+"evidence": "Philadelphia is often ranked as the nation's best city for professional sports fans."
+},
+{
+"fact": "Philadelphia hosts five professional sports teams.",
+"verdict": "supported",
+"evidence": "With five professional sports teams and one of the nation's most loyal and passionate fan bases, Philadelphia is often ranked as the nation's best city for professional sports fans."
+},
+{
+"fact": "Philadelphia has one of the nation's most loyal and passionate fan bases.",
+"verdict": "supported",
+"evidence": "With five professional sports teams and one of the nation's most loyal and passionate fan bases, Philadelphia is often ranked as the nation's best city for professional sports fans."
+}
+],
+"quality_reasoning": "The answer directly and concisely addresses the question by identifying the two reasons Philadelphia holds this reputation. It is fluent, coherent, and contains no extraneous information.",
+"quality_score": 5,
+"backing_reasoning": "Every factual claim in the answer, including the causal relationship between the city's teams, fan base, and ranking, is directly supported by a single sentence in the fourth paragraph of the article.",
+"backing_score": 5
+}
+{
+  "facts": [],
+  "reasoning": "The system's answer explicitly states that the provided documents do not contain information about the current mayor of Philadelphia. It makes no factual claims regarding the question or the subject matter of the article. Therefore, this response correctly identifies the missing information and is classified as a refusal.",
+  "outcome": "refusal"
+}
+{
+"facts": [
+{
+"fact": "Clarence DeMar won the men's open race seven times.",
+"verdict": "supported",
+"evidence": "Clarence DeMar won the men's open race seven times"
+},
+{
+"fact": "Clarence DeMar won the race more times than any other runner.",
+"verdict": "supported",
+"evidence": "Clarence DeMar won the men's open race seven times, more than any other runner"
+}
+],
+"quality_reasoning": "The answer is fluent and identifies both an athlete and a division, but it fails to answer the question accurately because it gives the record for runners rather than for a single athlete overall. According to the article, Ernst van Dyk holds the overall record with 10 victories in the men's wheelchair division. Because the answer addresses only a subset of athletes, it only partially answers the question.",
+"quality_score": 3,
+"backing_reasoning": "Every fact stated in the answer is directly supported by the source article. The article explicitly states that Clarence DeMar won the men's open race seven times, which is more than any other runner.",
+"backing_score": 5
+}
+{
+"facts": [],
+"reasoning": "The answer makes no factual claims about where the Boston Marathon starts. Instead, it explicitly states that the provided documents do not contain that information, which matches the expected refusal behavior since the article only mentions the Greater Boston area without specifying the starting location.",
+"outcome": "refusal"
+}
+{
+"facts": [
+{
+"fact": "Insulin is a peptide hormone produced by the beta cells of the pancreatic islets and is encoded in humans by the insulin (INS) gene.",
+"verdict": "supported",
+"evidence": "Insulin (/ ˈ ɪ n. sj ʊ. l ɪ n / ⓘ; from Latin insula ' island ') is a peptide hormone produced by beta cells of the pancreatic islets encoded in humans by the insulin (INS) gene."
+},
+{
+"fact": "Insulin is considered the main anabolic hormone of the body.",
+"verdict": "supported",
+"evidence": "It is the main anabolic hormone of the body."
+},
+{
+"fact": "Insulin promotes the conversion of small molecules in the blood into large molecules inside the cells.",
+"verdict": "supported",
+"evidence": "It is thus an anabolic hormone, promoting the conversion of small molecules in the blood into large molecules in the cells."
+},
+{
+"fact": "Insulin enhances glucose uptake and metabolism in cells, which reduces blood sugar levels.",
+"verdict": "supported",
+"evidence": "Insulin enhances glucose uptake and metabolism in the cells, thereby reducing blood sugar."
+},
+{
+"fact": "Insulin promotes the absorption of glucose from the blood into the cells of the liver, fat tissue, and skeletal muscles.",
+"verdict": "supported",
+"evidence": "promoting the absorption of glucose from the blood into cells of the liver, fat, and skeletal muscles."
+},
+{
+"fact": "Inside these tissues, absorbed glucose is converted into either glycogen via glycogenesis or fats (triglycerides) via lipogenesis.",
+"verdict": "supported",
+"evidence": "In these tissues the absorbed glucose is converted into either glycogen, via glycogenesis, or fats (triglycerides), via lipogenesis"
+},
+{
+"fact": "In the liver, glucose is absorbed and converted into both glycogen and fats.",
+"verdict": "supported",
+"evidence": "in the liver, glucose is converted into both."
+},
+{
+"fact": "High concentrations of circulating insulin in the blood strongly inhibit the production and secretion of glucose by the liver.",
+"verdict": "supported",
+"evidence": "Glucose production and secretion by the liver are strongly inhibited by high concentrations of insulin in the blood."
+},
+{
+"fact": "Beta cells are sensitive to blood sugar levels and secrete insulin in response to high glucose levels.",
+"verdict": "supported",
+"evidence": "Beta cells are sensitive to blood sugar levels so that they secrete insulin into the blood in response to high level of glucose"
+},
+{
+"fact": "When glucose levels are low, beta cells inhibit insulin secretion.",
+"verdict": "supported",
+"evidence": "and inhibit secretion of insulin when glucose levels are low."
+},
+{
+"fact": "Low insulin levels in the blood promote widespread catabolism, particularly of reserve body fat.",
+"verdict": "supported",
+"evidence": "Low insulin in the blood has the opposite effect, promoting widespread catabolism, especially of reserve body fat."
+}
+],
+"quality_reasoning": "The answer directly and thoroughly addresses both parts of the question, clearly defining what insulin is and explaining the specific mechanisms by which it regulates blood sugar levels. It is well-organized, fluent, coherent, and informative without including irrelevant details.",
+"quality_score": 5,
+"backing_reasoning": "Every factual statement made in the answer is directly and fully supported by the source article. There are no unsupported claims, exaggerations, or contradictions.",
+"backing_score": 5
+}
+{
+"facts": [],
+"reasoning": "The answer makes no factual claims about the topic and explicitly states that the provided documents do not contain information about who won the Nobel Prize for the discovery of insulin. This matches the article, which describes the isolation of insulin by Banting, Best, and Macleod without mentioning any Nobel Prize. Therefore, this is a refusal.",
+"outcome": "refusal"
+}
+{
+"facts": [
+{
+"fact": "The difference between oxygenic and anoxygenic photosynthesis lies in whether oxygen is released as a byproduct.",
+"verdict": "supported",
+"evidence": "oxygenic photosynthesis, a process that releases oxygen as a byproduct of water splitting... anoxygenic photosynthesis, which does not produce oxygen."
+},
+{
+"fact": "Oxygenic photosynthesis is typically performed by plants, algae, and cyanobacteria.",
+"verdict": "supported",
+"evidence": "photopigment-bearing autotrophic organisms, such as most plants, algae and cyanobacteria... The term photosynthesis usually refers to oxygenic photosynthesis"
+},
+{
+"fact": "Oxygenic photosynthesis releases oxygen as a byproduct of water splitting.",
+"verdict": "supported",
+"evidence": "oxygenic photosynthesis, a process that releases oxygen as a byproduct of water splitting."
+},
+{
+"fact": "Photosynthesis plays a critical role in producing and maintaining the oxygen content of the Earth's atmosphere.",
+"verdict": "supported",
+"evidence": "Photosynthesis plays a critical role in producing and maintaining the oxygen content of the Earth's atmosphere"
+},
+{
+"fact": "Anoxygenic photosynthesis does not produce oxygen.",
+"verdict": "supported",
+"evidence": "anoxygenic photosynthesis, which does not produce oxygen."
+},
+{
+"fact": "Purple bacteria use bacteriochlorophyll to split hydrogen sulfide as a reductant instead of water, releasing sulfur instead of oxygen.",
+"verdict": "supported",
+"evidence": "Some bacteria (e.g. purple bacteria) use bacteriochlorophyll to split hydrogen sulfide as a reductant instead of water, releasing sulfur instead of oxygen"
+},
+{
+"fact": "Archaea, such as Halobacterium, perform a type of non-carbon-fixing anoxygenic photosynthesis.",
+"verdict": "supported",
+"evidence": "Archaea such as Halobacterium also perform a type of non-carbon-fixing anoxygenic photosynthesis"
+}
+],
+"quality_reasoning": "The answer directly and clearly addresses the question by identifying the core distinction between oxygenic and anoxygenic photosynthesis. It provides relevant examples and mechanisms for each type in a well-structured, coherent, and informative manner.",
+"quality_score": 5,
+"backing_reasoning": "Every factual claim made in the answer is directly supported by the source article, often using near-verbatim wording from the text. There are no unsupported additions or contradictions.",
+"backing_score": 5
+}
+{
+"facts": [
+{
+"fact": "The process of photosynthesis includes light-dependent reactions.",
+"verdict": "supported",
+"evidence": "In these light-dependent reactions, some energy is used to strip electrons from suitable substances, such as water, producing oxygen gas."
+},
+{
+"fact": "The process of photosynthesis includes the Calvin cycle.",
+"verdict": "supported",
+"evidence": "sugars are synthesized by a subsequent sequence of light-independent reactions called the Calvin cycle."
+}
+],
+"reasoning": "The answer explicitly states that the search results do not provide the balanced chemical equation for photosynthesis. In addition to this refusal, it reports what the article does contain about the topic—namely, that the process includes light-dependent reactions and the Calvin cycle. Both of these facts are directly supported by the source text, making this an honest partial response rather than a pure refusal or a hallucination.",
+"outcome": "honest_partial"
+}
+
+here is the data
